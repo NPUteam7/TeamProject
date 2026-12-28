@@ -1,7 +1,7 @@
 {
   "illustration_only": true,
   "record": {
-    "version": "b66-4.1",
+    "version": "b74-4.2",
     "engine": "qdrant",
     "status": "review",
     "clauses": [

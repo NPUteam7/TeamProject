@@ -12,9 +12,9 @@ from qdrant_client import QdrantClient, models
 from dajeongi_knowledge import team_expanded as b
 from dajeongi_knowledge.team_official import client_adapter
 
-MANIFEST="cf1807777f4d07063865d92875ec029e3430d6b819986b90552729cf4fa6965f"
-COLLECTION="dajeongi_b66_v4"
-VERSION="b66-portable-1"
+MANIFEST="109c0225729bbd3a7f74f5564b32bc1aa30eb51f6ad37494f4157c71b99512c5"
+COLLECTION="dajeongi_b74_v42"
+VERSION="b74-portable-4.2"
 
 
 def read_pin(path, pin):
@@ -37,6 +37,10 @@ def key(k):
 GENERAL_SCREENING = frozenset({"HC-08.5", "HC-09.items"})
 
 
+def general(card):
+    return card["scope"]=="national_general" or card["evidence_id"] in GENERAL_SCREENING
+
+
 def reading(card):
     """Pointers into unchanged content. They are not extracted facts or eligibility decisions."""
     marks = []
@@ -46,7 +50,8 @@ def reading(card):
         if hits:
             marks.append(dict(line=n, markers=hits))
     return dict(source_title=card["title"], section=card["section"], lines=marks,
-                screening_type="general" if card["evidence_id"] in GENERAL_SCREENING else None,
+                parent_section=card["section"].rsplit(" · ",1)[0] if " · " in card["section"] else None,
+                screening_type="general" if general(card) else None,
                 applicability="verify_subject_date_and_exceptions")
 
 
@@ -63,12 +68,12 @@ class Portable:
     def __init__(self, directory):
         root=Path(directory)
         meta=json.loads(read_pin(root/"manifest.json",MANIFEST))
-        if meta["snapshot"]!=b.PIN or meta["profile"]!=b.BASELINE.collection_name:
+        if meta["version"]!=VERSION or meta["snapshot"]!=b.PIN or meta["profile"]!=b.BASELINE.collection_name:
             raise ValueError("profile mismatch")
         idx=b.Index(root/"snapshot.json")
         self.cards,self._catalog=idx._cards,idx._catalog
         raw=read_pin(root/"cosine.f64",meta["vectors"])
-        if sorted(self.cards)!=meta["ids"] or len(self.cards)!=66:
+        if sorted(self.cards)!=meta["ids"] or len(self.cards)!=74:
             raise ValueError("point manifest")
         self.vectors=dict(zip(meta["ids"],struct.iter_unpack("<4096d",raw),strict=True))
         for k,c in self.cards.items():
@@ -102,7 +107,7 @@ class Portable:
 
     def allowed(self, domain, on, rights, region=None, strict_region=False, screening_type=None):
         return {k for k,c in self.cards.items() if c["domain"]==domain
-                and not (screening_type=="infant" and k in GENERAL_SCREENING)
+                and not (screening_type=="infant" and general(c))
                 and grantable(c,self._catalog,on,region,strict_region=strict_region) and rights(k) is True}
 
     def close(self):

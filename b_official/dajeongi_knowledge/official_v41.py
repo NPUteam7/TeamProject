@@ -5,7 +5,7 @@ from dajeongi_knowledge import official_portable as v4
 from dajeongi_knowledge.embedding import embed
 
 b = v4.b
-VERSION = "b66-4.1"
+VERSION = "b74-4.2"
 
 
 def batch_adapter(client, timeout=30):
