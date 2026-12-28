@@ -17,12 +17,13 @@ def smoke():
                 dict(index=i,embedding=list(index.vectors[keys[i]])) for i in (1,0)]))
         with httpx.Client(base_url=BASE_URL,transport=httpx.MockTransport(transport)) as client:
             record,packet=search(index,inputs,as_of=today,current=lambda:True,rights=lambda k:True,
-                                  authorize=lambda r:True,authorize_batch=lambda r:True,client=client,batch_size=2)
+                                  authorize=lambda r:True,authorize_batch=lambda r:True,client=client,batch_size=2,compact=True)
+        assert packet["version"]=="b74-4.3"
         assert [r["rank"][0] for r in record["clauses"]]==keys
         # Local example only. C should use its own document registry.
         doc_ids={c["evidence_id"]:c["url"] for c in packet["evidence"]}
         rows=map_one_clause(record,packet,"a",doc_ids=doc_ids,as_of=today,current=lambda:True,rights=lambda k:True)
         assert rows[0]["chunk_id"]==keys[0] and not packet["delivery_authorized"]
-        print("v4.1 offline adapter OK, 2 probes, reversed indices, 0 network calls")
+        print("v4.3 offline adapter OK, 2 probes, reversed indices, 0 network calls")
 
 if __name__=="__main__":smoke()

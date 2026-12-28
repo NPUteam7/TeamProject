@@ -2,10 +2,10 @@
 from dajeongi_knowledge import official_portable as api, official_v41 as policy
 
 
-def search(index, clauses, *, as_of, current, rights, authorize, authorize_batch, client, batch_size=1):
+def search(index, clauses, *, as_of, current, rights, authorize, authorize_batch, client, batch_size=1, compact=False):
     record = policy.retrieve(clauses, index=index, as_of=as_of, engine="qdrant",
                              current=current, rights=rights, authorize=authorize,
-                             authorize_batch=authorize_batch, batch_size=batch_size,
+                             authorize_batch=authorize_batch, batch_size=batch_size, compact=compact,
                              embed_batch=policy.batch_adapter(client))
     packet = policy.review_packet(record, current=current, rights=rights)
     return record, packet

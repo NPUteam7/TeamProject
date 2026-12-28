@@ -1,7 +1,7 @@
 {
   "illustration_only": true,
   "record": {
-    "version": "b74-4.2",
+    "version": "b74-4.3",
     "engine": "qdrant",
     "status": "review",
     "clauses": [
@@ -20,6 +20,7 @@
           "EXAMPLE_ONLY"
         ],
         "matched_ids": [],
+        "unmatched_focus_indices": [],
         "review_ids": [
           "EXAMPLE_ONLY"
         ],

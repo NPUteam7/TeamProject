@@ -6,6 +6,7 @@ from dajeongi_knowledge.embedding import embed
 
 b = v4.b
 VERSION = "b74-4.2"
+COMPACT_VERSION = "b74-4.3"
 
 
 def batch_adapter(client, timeout=30):
@@ -28,14 +29,29 @@ def choose(rank, linked_by_id, hits, has_focus):
     return primary + sorted(extras - set(primary))
 
 
-def decorate(row, index, chosen, focus, query_vector, requested_year=None):
+def compact_priority(rank, related, hits, has_focus, scores):
+    # Never drop the head, matched lower candidates, or permitted companions.
+    # If the head scores cluster, retain v4.2.
+    if not has_focus or len(rank) < 3:
+        return choose(rank, related, hits, has_focus)
+    a, b, c = rank[:3]
+    if scores[a] - scores[b] <= scores[b] - scores[c]:
+        return choose(rank, related, hits, has_focus)
+    primary = [a] + [k for k in rank[1:] if k in hits]
+    extras = {v for k in primary for v in related[k]}
+    return primary + sorted(extras - set(primary))
+
+
+def decorate(row, index, chosen, focus, query_vector, requested_year=None, compact=False):
     ids = row["ids"]
     scores = {}
     if ids:
         unit = b.unit(query_vector)
         scores = {k:sum(x*y for x,y in zip(index.vectors[k], unit)) for k in ids}
     hits = row["focus_ids"] if focus else []
-    shortlist = choose(row["rank"], {k:chosen[k]["related"] for k in ids}, hits, bool(focus))
+    links = {k:chosen[k]["related"] for k in ids}
+    shortlist = (compact_priority(row["rank"], links, hits, bool(focus), scores)
+                 if compact else choose(row["rank"], links, hits, bool(focus)))
     highlights = [k for k in shortlist if k in hits]
     diff = []
     if requested_year is not None:
@@ -48,13 +64,22 @@ def decorate(row, index, chosen, focus, query_vector, requested_year=None):
     row.update(scores=scores, scope_conflict=diff, matched_ids=[k for k in highlights if k not in diff],
                review_ids=[k for k in ids if k not in highlights and k not in diff],
                priority_ids=[k for k in shortlist if k not in diff])
+    if compact:
+        # Expose positions only. This is cue coverage, never semantic approval.
+        row["unmatched_focus_indices"] = [
+            i for i, term in enumerate(focus or [])
+            if not any(term in chosen[k]["section"] or term in chosen[k]["content"]
+                       for k in row["priority_ids"])
+        ]
     if ids and (not row["matched_ids"] and (focus or diff)):
         row["status"]="check_needed"
 
 
 def retrieve(clauses, *, index, as_of, current, rights, authorize, embed_batch,
-             authorize_batch, engine="cosine", batch_size=1):
+             authorize_batch, engine="cosine", batch_size=1, compact=False):
     """Return v4 evidence plus advisory fields. Do not infer support from the shortlist."""
+    if type(compact) is not bool:
+        raise ValueError("compact")
     if type(batch_size) is not int or batch_size not in (1,2):
         raise ValueError("batch size")
     if not isinstance(clauses, list) or not clauses or not all(type(x) is dict for x in clauses):
@@ -107,9 +132,9 @@ def retrieve(clauses, *, index, as_of, current, rights, authorize, embed_batch,
     cards = {c["evidence_id"]:c for c in result["evidence"]}
     for row,c,y in zip(result["clauses"],clauses,years,strict=True):
         vector = cache[approved[row["number"]]["sha256"]].values if row["ids"] else None
-        decorate(row,index,cards,c.get("focus"),vector,y)
+        decorate(row,index,cards,c.get("focus"),vector,y,compact)
     ok = sum(r["status"] in ("candidate","review") for r in result["clauses"])
-    result.update(version=VERSION,status="review" if ok==len(clauses) else "partial_review" if ok else "check_needed")
+    result.update(version=COMPACT_VERSION if compact else VERSION,status="review" if ok==len(clauses) else "partial_review" if ok else "check_needed")
     v4.require_current(current)
     return result
 
@@ -117,7 +142,7 @@ def retrieve(clauses, *, index, as_of, current, rights, authorize, embed_batch,
 def review_packet(result, *, current, rights):
     """C review context only. Do not pass raw rank results as generation authorization."""
     v4.require_current(current)
-    if result["version"] != VERSION:
+    if result["version"] not in (VERSION, COMPACT_VERSION):
         raise ValueError("result version")
     evidence = {c["evidence_id"]: c for c in result["evidence"]}
     rows = []
@@ -130,6 +155,8 @@ def review_packet(result, *, current, rights):
                          ids=list(ids),matched_ids=list(row["matched_ids"]),
                          deferred_ids=[k for k in row["ids"] if k not in ids and k not in row["scope_conflict"]],
                          scope_conflict=list(row["scope_conflict"])))
+        if result["version"] == COMPACT_VERSION:
+            rows[-1]["unmatched_focus_indices"] = list(row["unmatched_focus_indices"])
         for k in ids:
             if k not in chosen:
                 chosen[k]=deepcopy(evidence[k])
@@ -138,5 +165,5 @@ def review_packet(result, *, current, rights):
     if any(rights(k) is not True for row in result["clauses"] for k in row["ids"]):
         raise PermissionError("scope revoked")
     v4.require_current(current)
-    return dict(version=VERSION,clauses=rows,evidence=list(chosen.values()),
+    return dict(version=result["version"],clauses=rows,evidence=list(chosen.values()),
                 generation_authorized=False,delivery_authorized=False)
