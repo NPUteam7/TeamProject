@@ -1,0 +1,9 @@
+{
+  "status": "retake",
+  "retake_reason": "blurry",
+  "retake_page": 1,
+  "retake_count": 0,
+  "can_retry": true,
+  "missing": [],
+  "document": null
+}

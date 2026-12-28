@@ -1,0 +1,126 @@
+{
+  "status": "ok",
+  "retake_reason": null,
+  "retake_page": null,
+  "retake_count": 0,
+  "can_retry": true,
+  "missing": [],
+  "document": {
+    "doc_id": "basic-pension-sample",
+    "doc_category": "pension",
+    "doc_type": "기초연금 안내문",
+    "doc_year": 2021,
+    "source_type": "captured",
+    "source_url": null,
+    "items": [
+      {
+        "id": "p1-01",
+        "page": 1,
+        "section": "신청 대상",
+        "type": "text",
+        "applies_to": [
+          "65세 이상"
+        ],
+        "data": {},
+        "text": "65세 이상 어르신 가운데 소득인정액이 선정기준액 이하인 경우 지급됩니다.",
+        "status": "ok"
+      },
+      {
+        "id": "p1-02",
+        "page": 1,
+        "section": "지급액",
+        "type": "text",
+        "applies_to": [
+          "소득하위 70%"
+        ],
+        "data": {},
+        "text": "2021년 소득하위 70%: 월 최대 30만원 (단독가구 기준)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-03",
+        "page": 1,
+        "section": "신청 방법",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "방문신청: 주소지 관할 읍, 면사무소 / 주민센터 / 가까운 국민연금 공단지사",
+        "status": "ok"
+      },
+      {
+        "id": "p1-04",
+        "page": 1,
+        "section": "신청 방법",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "온라인: 복지로 (www.bokjiro.go.kr)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-05",
+        "page": 1,
+        "section": "제출 서류",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "신분증",
+        "status": "ok"
+      },
+      {
+        "id": "p1-06",
+        "page": 1,
+        "section": "제출 서류",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "통장사본",
+        "status": "ok"
+      },
+      {
+        "id": "p1-07",
+        "page": 1,
+        "section": "제출 서류",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "배우자 금융정보 등 제공 동의서",
+        "status": "ok"
+      },
+      {
+        "id": "p1-08",
+        "page": 1,
+        "section": "제출 서류",
+        "type": "text",
+        "applies_to": [
+          "해당자"
+        ],
+        "data": {},
+        "text": "전/월세 계약서 (해당자에 한함)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-09",
+        "page": 1,
+        "section": "문의처",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "자세한 신청방법은 보건복지부(129) 또는 국민연금공단(1355)로 문의 바랍니다.",
+        "status": "ok"
+      }
+    ]
+  }
+}

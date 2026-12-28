@@ -1,0 +1,181 @@
+{
+  "status": "partial",
+  "retake_reason": null,
+  "retake_page": null,
+  "retake_count": 0,
+  "can_retry": true,
+  "missing": [
+    "적성검사 연기제도"
+  ],
+  "document": {
+    "doc_id": "license-partial-sample",
+    "doc_category": "license",
+    "doc_type": "운전면허 적성검사 안내문",
+    "doc_year": 2023,
+    "source_type": "captured",
+    "source_url": null,
+    "items": [
+      {
+        "id": "p1-03",
+        "page": 1,
+        "section": "준비물",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 보통",
+          "2종",
+          "70세 이상 2종"
+        ],
+        "data": {},
+        "text": "운전면허증(분실 시 주민등록증 등 신분증)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-04",
+        "page": 1,
+        "section": "준비물",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 보통",
+          "2종",
+          "70세 이상 2종"
+        ],
+        "data": {},
+        "text": "컬러사진 2매(건강검진내역서 등 보유 시 1매만 필요)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-05",
+        "page": 1,
+        "section": "준비물",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 보통",
+          "2종",
+          "70세 이상 2종"
+        ],
+        "data": {},
+        "text": "건강검진내역서(최근 2년 이내 원본, 해당자에 한함)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-06",
+        "page": 1,
+        "section": "준비물",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 대형·특수"
+        ],
+        "data": {},
+        "text": "운전면허증(분실 시 주민등록증 등 신분증)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-07",
+        "page": 1,
+        "section": "준비물",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 대형·특수"
+        ],
+        "data": {},
+        "text": "컬러사진 2매",
+        "status": "ok"
+      },
+      {
+        "id": "p1-08",
+        "page": 1,
+        "section": "준비물",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 대형·특수"
+        ],
+        "data": {},
+        "text": "해당 면허에 맞는 신체검사서(시력, 청력, 상하지 이상여부 및 문진 등)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-13",
+        "page": 1,
+        "section": "신청장소",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 보통"
+        ],
+        "data": {},
+        "text": "온라인: 안전운전 통합민원 (https://www.safedriving.or.kr)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-14",
+        "page": 1,
+        "section": "신청장소",
+        "type": "text",
+        "applies_to": [
+          "1종",
+          "1종 보통"
+        ],
+        "data": {},
+        "text": "전국 운전면허시험장 또는 경찰서 민원실(강남경찰서 제외)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-15",
+        "page": 1,
+        "section": "신청장소",
+        "type": "text",
+        "applies_to": [
+          "2종",
+          "70세 이상 2종",
+          "1종",
+          "1종 대형·특수"
+        ],
+        "data": {},
+        "text": "전국 운전면허시험장 또는 경찰서 민원실(강남경찰서 제외)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-16",
+        "page": 1,
+        "section": "수수료",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "일반 면허증(국문: 13,000원, 영문: 15,000원) / 모바일 IC 면허증(국문: 18,000원, 영문: 20,000원)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-17",
+        "page": 1,
+        "section": "수수료",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "신체검사비 별도(건강검진결과서 등 제출 시 제1종 및 70세 이상 제2종 적성검사는 신체검사 대체가능)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-18",
+        "page": 1,
+        "section": "적성검사 연기제도",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "읽지 못함",
+        "status": "unclear"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+# 문서 인식 (A 파트)
+
+안내문 사진에서 개인정보를 가리고 내용을 읽어 JSON으로 만든다.
+대상은 운전면허 적성검사, 기초연금, 건강검진 안내문이다.
+
+지금은 JSON 형식과 검사 코드까지 있다. 사진 인식은 아직 만들지 않았다.
+
+## 실행 (Windows, Python 3.12)
+
+```powershell
+cd document-ocr
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pytest
+```
+
+## JSON 사용 방법
+
+`examples/`의 파일은 인식 결과 전체다. **C의 `/document`에는 그 안의 `document`만 보낸다.**
+
+| 파일 | 상황 |
+|---|---|
+| `license.json`, `basic_pension.json`, `health_checkup.json` | 문서별 정상 결과 |
+| `partial.json` | 일부를 읽지 못함 |
+| `retake.json` | 다시 찍어야 함. `document`는 `null`이므로 보내지 않음 |
+
+- 못 읽은 항목은 `status`가 `unclear`, `text`가 `읽지 못함`이다. 요약이나 답변에 쓰지 않는다.
+- 안내문에 원래 비어 있는 칸은 `(빈칸)`이다. 값을 추측하지 않는다.
+- 절차는 `data`에 `단계1`, `단계2` 순서로 담는다.
+- `applies_to`는 적용 대상이다. 운전면허 항목에는 `전체`, `1종`, `2종` 중 하나가 꼭 들어간다.
+
+예시는 사람이 옮겨 적은 형식 견본이며 인식 결과가 아니다. 금액과 규정은 옛날 값일 수 있고,
+건강검진의 대상 여부와 비용은 가짜 값이다. 실제 안내에 쓰지 않는다.
+
+문제를 어떻게 풀었는지는 [과정 기록](docs/process-log.md)에 있다.
