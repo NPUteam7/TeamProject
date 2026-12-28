@@ -1,0 +1,52 @@
+{
+  "illustration_only": true,
+  "record": {
+    "version": "b66-4.1",
+    "engine": "qdrant",
+    "status": "review",
+    "clauses": [
+      {
+        "number": 1,
+        "ref": "a",
+        "domain": "driving_license",
+        "rank": [
+          "EXAMPLE_ONLY"
+        ],
+        "linked": [],
+        "ids": [
+          "EXAMPLE_ONLY"
+        ],
+        "priority_ids": [
+          "EXAMPLE_ONLY"
+        ],
+        "matched_ids": [],
+        "review_ids": [
+          "EXAMPLE_ONLY"
+        ],
+        "scope_conflict": [],
+        "scores": {
+          "EXAMPLE_ONLY": 0.5
+        },
+        "status": "review"
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "EXAMPLE_ONLY",
+        "title": "형식 예시",
+        "section": "조항 위치",
+        "agency": "기관명",
+        "content": "가상 본문",
+        "representation": "excerpt",
+        "url": "https://example.invalid",
+        "reference_year": null,
+        "effective_from": null,
+        "change_meta": {
+          "changes": []
+        }
+      }
+    ],
+    "generation_authorized": false,
+    "delivery_authorized": false
+  }
+}
