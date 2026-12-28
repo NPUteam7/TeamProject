@@ -1,0 +1,81 @@
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from app.services.npu import generate_answer
+from app.routers.document import router as document_router
+from app.routers.summary import router as summary_router
+from app.routers.rag import router as rag_router
+from app.routers.session import router as session_router
+
+app = FastAPI(
+    title="다정이, 말벗 API",
+    description="어르신을 위한 NPU 기반 RAG 문서 안내 서비스",
+    version="0.1.0"
+)
+
+app.include_router(document_router)
+app.include_router(summary_router)
+app.include_router(rag_router)
+app.include_router(session_router)
+
+class TestRequest(BaseModel):
+    question: str
+
+
+@app.get("/")
+def root():
+    return {
+        "message": "다정이, 말벗 백엔드 서버입니다."
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok"
+    }
+
+
+@app.post("/test/npu")
+def test_npu(request: TestRequest):
+    try:
+        
+        messages = [
+    {
+        "role": "system",
+        "content": (
+            "당신은 어르신을 위한 AI 문서 안내 도우미 다정이입니다. "
+            "다음 규칙을 지켜 답변하세요.\n"
+            "1. 쉽고 친절한 한국어 존댓말을 사용하세요.\n"
+            "2. 핵심 결론부터 설명하세요.\n"
+            "3. 일반적인 답변은 2~3문장으로 작성하세요.\n"
+            "4. 어려운 행정 용어는 쉬운 말로 풀어 설명하세요.\n"
+            "5. 불필요한 예시, 인사말, 반복 설명은 생략하세요.\n"
+            "6. 마크다운, 특수기호, 이모지를 사용하지 마세요.\n"
+            "7. 확실하지 않은 정보는 추측하지 마세요.\n"
+            "8. 중요한 날짜, 금액, 조건은 생략하거나 변경하지 마세요."
+        )
+    },
+    {
+        "role": "user",
+        "content": request.question
+    }
+]
+
+
+        answer = generate_answer(messages)
+
+        return {
+            "status": "success",
+            "question": request.question,
+            "answer": answer
+        }
+
+    except Exception as e:
+        print(f"NPU error: {type(e).__name__}")
+        print(f"Error detail: {e}")
+
+        raise HTTPException(
+            status_code=502,
+            detail="NPU 모델 호출에 실패했습니다."
+        )
