@@ -1,0 +1,36 @@
+
+[
+  {
+    "chunk_id": "mock-001",
+    "doc_id": "mock-license",
+    "title": "운전면허 적성검사 준비물 테스트 자료",
+    "text": "테스트용 자료입니다. 적성검사 준비물은 운전면허증과 사진입니다.",
+    "source_type": "official",
+    "source_url": null,
+    "doc_year": 2026,
+    "page": 1,
+    "keywords": ["적성검사", "준비물", "사진"]
+  },
+  {
+    "chunk_id": "mock-002",
+    "doc_id": "mock-license",
+    "title": "운전면허 수수료 테스트 자료",
+    "text": "테스트용 자료입니다. 일반 국문 면허증 수수료는 13,000원입니다.",
+    "source_type": "official",
+    "source_url": null,
+    "doc_year": 2026,
+    "page": 2,
+    "keywords": ["수수료", "비용", "금액", "얼마"]
+  },
+  {
+    "chunk_id": "mock-003",
+    "doc_id": "mock-license",
+    "title": "운전면허 갱신 기한 테스트 자료",
+    "text": "테스트용 자료입니다. 갱신 기한은 개인별 안내문에서 확인해야 합니다.",
+    "source_type": "official",
+    "source_url": null,
+    "doc_year": 2026,
+    "page": 3,
+    "keywords": ["갱신", "기한", "기간", "언제"]
+  }
+]

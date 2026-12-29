@@ -1,0 +1,116 @@
+
+import re
+
+from decimal import Decimal
+
+from app.services.date_validation import (
+    KOREAN_DATE_PATTERN,
+    NUMERIC_DATE_PATTERN,
+    find_unsupported_dates
+)
+
+
+NUMERIC_PATTERN = re.compile(
+    r"(?P<number>\d[\d,]*(?:\.\d+)?)"
+    r"\s*"
+    r"(?P<unit>개월|시간|년도|원|년|월|일|세|살|분|"
+    r"초|종|회|번|명|장|개|%|만원)"
+)
+
+
+# 날짜는 별도의 날짜 검증 함수에서 처리
+def remove_full_dates(text: str) -> str:
+
+    text = KOREAN_DATE_PATTERN.sub(" ", text)
+    text = NUMERIC_DATE_PATTERN.sub(" ", text)
+
+    return text
+
+
+# 일반 수치 추출
+def extract_numeric_values(
+    text: str
+) -> set[tuple[Decimal, str]]:
+
+    values = set()
+
+    for match in NUMERIC_PATTERN.finditer(text):
+
+        number = match.group("number")
+        unit = match.group("unit")
+
+        number = Decimal(
+            number.replace(",", "")
+        )
+
+        # 단위 정규화
+        if unit == "년도":
+            unit = "년"
+
+        elif unit == "살":
+            unit = "세"
+
+        elif unit == "만원":
+            number *= 10000
+            unit = "원"
+
+        values.add((number, unit))
+
+    return values
+
+
+# 일반 수치 및 날짜 통합 검증
+def find_unsupported_values(
+    generated_text: str,
+    evidence_text: str
+) -> set:
+
+    # 1. 날짜 전체 검증
+    unsupported_dates = find_unsupported_dates(
+        generated_text=generated_text,
+        evidence_text=evidence_text
+    )
+
+    # 2. 날짜를 제외한 일반 수치 추출
+    generated_without_dates = remove_full_dates(
+        generated_text
+    )
+
+    evidence_without_dates = remove_full_dates(
+        evidence_text
+    )
+
+    generated_values = extract_numeric_values(
+        generated_without_dates
+    )
+
+    evidence_values = extract_numeric_values(
+        evidence_without_dates
+    )
+
+    # 3. 근거에 없는 일반 수치 확인
+    unsupported_values = (
+        generated_values - evidence_values
+    )
+
+    # 4. 잘못된 날짜도 검증 실패 목록에 추가
+    for year, month, day in unsupported_dates:
+
+        if year is not None:
+
+            date_text = (
+                f"{year:04d}-{month:02d}-{day:02d}"
+            )
+
+        else:
+
+            date_text = (
+                f"{month:02d}-{day:02d}"
+            )
+
+        unsupported_values.add(
+            (date_text, "date")
+        )
+
+    # 5. 최종 검증 결과 반환
+    return unsupported_values
