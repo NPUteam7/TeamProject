@@ -357,3 +357,12 @@ def test_misread_place_is_not_confirmed(who):
     """한 모델이 "경찰서"를 "검찰서"로 읽으면 확정하지 않는다."""
     result = run(FakeServer(**{who: replace_text("신청장소", "경찰서", "검찰서")}))
     assert not any("검찰서" in i.text for i in result.document.items if i.status == "ok")
+
+
+@pytest.mark.parametrize("who", ["first", "second"])
+def test_misread_region_is_not_confirmed(who):
+    """한 모델이 "광양"을 "공양"으로 읽으면 확정하지 않는다. 갈 수 없는 시험장이 바뀐다."""
+    result = run(FakeServer(**{who: replace_text("준비물 > 관련 유의사항", "광양", "공양")}))
+    section = [i for i in result.document.items if i.section == "준비물 > 관련 유의사항"]
+    assert not any("공양" in i.text for i in section if i.status == "ok")
+    assert any(i.status == "unclear" for i in section)
