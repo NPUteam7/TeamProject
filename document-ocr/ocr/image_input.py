@@ -3,6 +3,8 @@
 기준값은 프로그램으로 만든 사진으로 정한 임시값이다. 실제로 찍은 사진으로 다시 맞춰야 한다.
 """
 
+import base64
+import binascii
 import io
 from pathlib import Path
 
@@ -18,12 +20,19 @@ CELL = 16
 EDGE_WINDOW = 61        # 가장자리에서 주변 종이 밝기를 구하는 범위 (홀수)
 
 
-def load_photo(path: str | Path) -> Image.Image:
-    """한글 경로에서도 열리도록 파일을 먼저 읽는다. 촬영 정보(EXIF)는 남기지 않는다."""
+def load_photo(photo: str | Path | bytes | Image.Image) -> Image.Image:
+    """파일 경로, 사진 데이터, 화면(D)이 보내는 data URL, 이미 연 사진을 받는다.
+
+    한글 경로에서도 열리도록 파일을 먼저 읽는다. 촬영 정보(EXIF)는 남기지 않는다.
+    """
+    if isinstance(photo, Image.Image):
+        return photo.convert("RGB")
     try:
-        image = Image.open(io.BytesIO(Path(path).read_bytes()))
+        if isinstance(photo, str) and photo.startswith("data:"):
+            photo = base64.b64decode(photo.partition(",")[2], validate=True)
+        image = Image.open(io.BytesIO(photo if isinstance(photo, bytes) else Path(photo).read_bytes()))
         return ImageOps.exif_transpose(image).convert("RGB")
-    except UnidentifiedImageError:
+    except (UnidentifiedImageError, binascii.Error):
         raise ValueError("사진 파일이 아니거나 열 수 없는 형식입니다") from None
 
 
