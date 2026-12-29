@@ -350,3 +350,10 @@ def test_retry_ignores_text_of_the_next_section():
     fees = [i for i in run(server).document.items if i.section == "수수료"]
     right = [i for i in ANSWER["document"]["items"] if i["section"] == "수수료"]
     assert [i.text for i in fees] == [i["text"] for i in right]
+
+
+@pytest.mark.parametrize("who", ["first", "second"])
+def test_misread_place_is_not_confirmed(who):
+    """한 모델이 "경찰서"를 "검찰서"로 읽으면 확정하지 않는다."""
+    result = run(FakeServer(**{who: replace_text("신청장소", "경찰서", "검찰서")}))
+    assert not any("검찰서" in i.text for i in result.document.items if i.status == "ok")

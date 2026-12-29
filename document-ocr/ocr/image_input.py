@@ -15,6 +15,7 @@ MIN_SHORT_SIDE = 700    # 이보다 작으면 작은 글씨를 읽기 어렵다
 MIN_PAPER_LEVEL = 110   # 종이 밝기 (0~255)
 MIN_SHARPNESS = 0.010
 CELL = 16
+EDGE_WINDOW = 61        # 가장자리에서 주변 종이 밝기를 구하는 범위 (홀수)
 
 
 def load_photo(path: str | Path) -> Image.Image:
@@ -74,9 +75,13 @@ def has_glare(gray):
 def is_cropped(gray, paper):
     """사진 가장자리에서 글자나 선이 끊기는지 본다."""
     for edge in (gray[2], gray[-3], gray[:, 2], gray[:, -3]):
-        bright = edge > paper * 0.75
-        changes = int(np.count_nonzero(bright[1:] != bright[:-1]))
-        if bright.mean() > 0.3 and changes >= 8:
+        # 그늘진 가장자리를 글자로 잘못 보지 않게, 바로 옆 종이의 밝기와 비교한다.
+        near = np.lib.stride_tricks.sliding_window_view(np.pad(edge, EDGE_WINDOW // 2, mode="edge"), EDGE_WINDOW)
+        level = np.percentile(near, 80, axis=1)
+        on_paper = level > paper * 0.4
+        ink = on_paper & (edge < level * 0.75)
+        changes = int(np.count_nonzero(ink[1:] != ink[:-1]))
+        if on_paper.mean() > 0.3 and changes >= 8:
             return True
     return False
 

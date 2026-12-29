@@ -11,6 +11,8 @@ from ocr.structure import UNCLEAR, Entry
 
 CONDITIONS = ("제외", "불가", "가능", "필수", "이내", "이상", "이하", "이전", "이후", "초과", "미만",
               "한함", "한하여", "면제", "무료", "별도", "대체", "아님", "않", "없")
+# 잘못 읽으면 엉뚱한 곳을 안내하게 되는 기관 이름. 실제로 "경찰서"를 "검찰서"로 읽은 적이 있다.
+PLACES = ("경찰서", "시험장", "민원실", "공단", "지사", "센터", "보건소", "검진기관", "병원", "의원")
 PHONE = re.compile(r"(?:0\d{1,2}-\d{3,4}-\d{4}|1\d{3}-\d{4})(?:[-~]\d{1,4})?|1\d{2,3}")
 SIMILAR = 0.6
 
@@ -21,9 +23,9 @@ def normalize(text: str) -> str:
 
 
 def critical(text: str):
-    """금액, 날짜, 전화번호에 들어가는 숫자와 조건을 나타내는 말만 뽑는다."""
+    """금액, 날짜, 전화번호에 들어가는 숫자와 조건을 나타내는 말, 기관 이름만 뽑는다."""
     text = normalize(text)
-    return re.findall(r"\d+(?:\.\d+)?", text), [text.count(word) for word in CONDITIONS]
+    return re.findall(r"\d+(?:\.\d+)?", text), [text.count(word) for word in CONDITIONS + PLACES]
 
 
 def has_critical(entry: Entry) -> bool:

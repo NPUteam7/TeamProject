@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -56,3 +57,22 @@ def test_bad_inputs(tmp_path):
         load_photos([])
     with pytest.raises(ValueError):
         load_photos([photo] * 3)
+
+
+def _shaded_edge(photo):
+    """화면을 찍은 사진처럼, 종이가 왼쪽 끝까지 차 있고 그 끝이 그늘지며 잔무늬가 있게 만든다."""
+    pixels = np.asarray(photo, dtype=np.float32)
+    shade = np.clip(0.78 + np.arange(photo.width) / photo.width, 0, 1) * 0.9
+    pattern = 1 + 0.06 * np.sin(np.arange(photo.height) * 0.3)
+    return Image.fromarray((pixels * shade[None, :, None] * pattern[:, None, None]).clip(0, 255).astype(np.uint8))
+
+
+def test_shaded_edge_is_not_cropped():
+    assert check_photo(_shaded_edge(load_photo(SAMPLES / "page1.png"))) is None
+
+
+def test_cropped_text_in_shade_is_found():
+    photo = load_photo(SAMPLES / "crop1.jpg").transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    pixels = np.asarray(photo, dtype=np.float32)
+    shade = np.clip(0.7 + np.arange(photo.width) / photo.width, 0, 1)
+    assert check_photo(Image.fromarray((pixels * shade[None, :, None]).astype(np.uint8))) == "cropped"
