@@ -74,7 +74,7 @@ def lookup(index, client, on, current, rights, authorize, authorize_batch):
 
 ## 3. 같은 요청 안에서만 추가 검토
 
-record는 원래 절별 rank, linked, ids, scores, priority_ids와 전체 후보 evidence다. packet은 절별 우선 ids와 그 카드만 모은 검토용이다. priority_ids와 matched_ids, unmatched_focus_indices는 단서다. 미일치가 곧 정보 부재를 뜻하지 않는다. scope_conflict는 사용하지 않는다. restricted, no_candidates, check_needed와 전송 오류를 구분한다. 권한 오류나 스냅샷 불일치는 전체 중단하고 로그에 원문·인증정보를 남기지 않는다. 전송 오류를 근거 부족으로 처리하지 않는다.
+record는 원래 절별 rank, linked, ids, scores, priority_ids와 전체 후보 evidence다. packet은 절별 우선 ids와 그 카드만 모은 검토용이다. priority_ids와 matched_ids, unmatched_focus_indices는 단서다. 미일치가 곧 정보 부재를 뜻하지 않는다. `scope_conflict`에 포함된 근거 ID는 해당 절의 답변 생성에 사용하지 않는다. 빈 목록도 모든 적용 조건이 맞는다는 뜻은 아니다. C는 생성 전에 질문과 근거의 적용 대상·시점·조건·예외·행위 주체를 대조한다. 현재 자동 검사는 requested_year와 표에 명시된 연도 열의 충돌만 표시한다. restricted, no_candidates, check_needed와 전송 오류를 구분한다. 권한 오류나 스냅샷 불일치는 전체 중단하고 로그에 원문·인증정보를 남기지 않는다. 전송 오류를 근거 부족으로 처리하지 않는다.
 
 ```python
 def inspect_extra(index, bundle, ref, key, on, current, rights):
