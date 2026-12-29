@@ -197,10 +197,12 @@ def set_license_and_summarize(
     return build_license_summary_response(session)
 
 
+
 def build_license_summary_response(
     session: SessionData
 ) -> LicenseSummaryResponse:
 
+    # 1. 문서 및 요약 존재 여부 확인
     if session.document is None:
         raise ValueError("저장된 문서가 없습니다.")
 
@@ -209,32 +211,47 @@ def build_license_summary_response(
 
     result = session.summary
 
+    # 2. 화면 및 음성 출력 데이터 분리
     warnings = list(result.warnings)
 
+    display_text = result.display_text
+    speech_text = result.speech_text
+
+    # 3. 면허 종류를 모르는 경우 추가 안내
     if (
         session.document.doc_category == "license"
         and session.license_type == "모름"
     ):
-        warnings.append(
+
+        license_warning = (
             "면허 종류에 따라 안내 내용이 다를 수 있습니다."
         )
 
-    speech_text = " ".join(
-        [result.summary] + warnings
-    )
+        warnings.append(license_warning)
 
+        display_text += f"\n{license_warning}"
+        speech_text += f" {license_warning}"
+
+    # 4. 최종 세션 요약 응답 반환
     return LicenseSummaryResponse(
         status=result.status,
         session_id=session.session_id,
         doc_category=session.document.doc_category,
         license_type=session.license_type,
-        display_text=result.summary,
+
+        # 화면 출력용
+        display_title=result.display_title,
+        display_items=result.display_items,
+        display_text=display_text,
+
+        # 음성 안내용
         speech_text=speech_text,
+
+        # 근거 및 경고 정보
         source_ids=result.source_ids,
         unclear_ids=result.unclear_ids,
         warnings=warnings
     )
-
 
 def generate_session_summary(
     session_id: str

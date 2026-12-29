@@ -5,7 +5,10 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.schemas.document import Document
-from app.schemas.summary import SummaryResponse
+from app.schemas.summary import (
+    SummaryResponse,
+    DisplayItem
+)
 
 
 class ChatMessage(BaseModel):
@@ -48,16 +51,32 @@ class LicenseRequest(BaseModel):
     license_type: Literal["1종", "2종", "모름"]
 
 
+
 class LicenseSummaryResponse(BaseModel):
+
     status: str
+
     session_id: str
 
     doc_category: str
+
     license_type: str | None = None
 
+    # 화면 출력용
+    display_title: str = ""
+
+    display_items: list[DisplayItem] = Field(
+        default_factory=list
+    )
+
     display_text: str
+
+    # 음성 안내용
     speech_text: str
 
+    # 근거 및 경고 정보
     source_ids: list[str]
+
     unclear_ids: list[str]
+
     warnings: list[str]

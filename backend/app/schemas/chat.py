@@ -1,6 +1,5 @@
 
 from typing import Literal
-
 from pydantic import BaseModel, Field
 
 
@@ -11,14 +10,27 @@ class ChatRequest(BaseModel):
     )
 
 
-class ChatResponse(BaseModel):
+class GeneratedAnswer(BaseModel):
     status: Literal[
         "success",
         "no_evidence"
     ]
 
+    answer: str = Field(min_length=1)
+    source_ids: list[str]
+
+
+class ChatResponse(BaseModel):
+    status: Literal[
+        "success",
+        "no_evidence",
+        "validation_failed",
+        "generation_failed"
+    ]
+
     session_id: str
     question: str
+
     doc_category: str
     license_type: str | None = None
 

@@ -6,6 +6,7 @@ from app.routers.document import router as document_router
 from app.routers.summary import router as summary_router
 from app.routers.rag import router as rag_router
 from app.routers.session import router as session_router
+from app.routers import official_document
 
 app = FastAPI(
     title="다정이, 말벗 API",
@@ -17,6 +18,7 @@ app.include_router(document_router)
 app.include_router(summary_router)
 app.include_router(rag_router)
 app.include_router(session_router)
+app.include_router(official_document.router)
 
 class TestRequest(BaseModel):
     question: str
