@@ -1,0 +1,10 @@
+{
+  "description": "어르신이 공공기관 문서와 고지서를 쉽게 이해하도록 핵심 내용과 기한을 설명하고, 음성 질문에 답변하는 터치형 안내 서비스입니다.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
