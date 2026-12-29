@@ -26,18 +26,20 @@ class Prepared:
 def prepare(photos, read_lines=None) -> Prepared:
     if read_lines is None:
         from ocr.local_ocr import read_lines
+    form, pages = None, []
     for number, photo in enumerate(photos, 1):
+        # 항상 앞뒤 두 장을 받는다. 한 장짜리 문서의 뒷면은 비어 있으므로 검사하지 않고 버린다.
+        if form and number > len(form["pages"]):
+            break
         if reason := check_photo(photo):
             return Prepared(reason, number)
-    pages = []
-    for number, photo in enumerate(photos, 1):
         lines = read_lines(photo)
         if abs(math.degrees(tilt(lines))) > MAX_TILT:
             return Prepared("tilted", number)
         pages.append((photo, lines))
-    form = classify([lines for _, lines in pages])
-    if form is None:
-        return Prepared("unknown_form", 1)
+        form = form or classify([lines])
+        if form is None:
+            return Prepared("unknown_form", 1)
     try:
         images, all_lines, changed, names = mask_pages(pages, form)
     except MaskingError as error:

@@ -5,11 +5,12 @@
 
 세 문서 모두 만든 견본 사진으로 실제 서버 모델까지 시험했다. 결과는 `docs/process-log.md` 14번과 15번에 있다. **인쇄해서 찍은 사진으로는 아직 시험하지 않았다.**
 
-## 실행 (Windows, Python 3.12)
+## 실행 (Windows, Python 3.12.16)
 
 ```powershell
 cd document-ocr
-py -3.12 -m venv .venv
+uv python install 3.12.16
+& (uv python find --system 3.12.16) -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pytest
 ```
@@ -18,11 +19,11 @@ py -3.12 -m venv .venv
 
 ## 패키지 버전
 
-2026-12-29에 Windows 11, Python 3.12.10에서 쓰던 버전이다. 설치 기준은 `requirements.txt`다.
+2026-12-29에 Windows 11, Python 3.12.16에서 시험한 버전이다. 설치 기준은 `requirements.txt`다.
 
 | 패키지 | 사용한 버전 | `requirements.txt` | 용도 |
 |---|---|---|---|
-| numpy | 2.2.6 | `==2.2.6` | 사진 상태 계산 |
+| numpy | 2.5.5 | `==2.5.5` | 사진 상태 계산 |
 | onnxruntime | 1.32.0 | `==1.32.0` | OCR 모델 실행 |
 | rapidocr | 3.10.1 | `==3.10.1` | 글자 인식 |
 | pillow | 12.3.0 | `>=11,<13` | 사진 열기와 편집 |
@@ -31,7 +32,7 @@ py -3.12 -m venv .venv
 
 - 버전을 바꿀 때는 팀에 먼저 알리고, 전체 시험을 통과한 뒤 `requirements.txt`와 이 표를 함께 고친다.
 - numpy 2.6.0은 Windows Smart App Control에 막혀 쓰지 않는다. 보안 기능은 끄지 않는다.
-- **팀 통합 버전은 협의 중이다.** B는 Python 3.12.16과 numpy 2.5.5를 쓴다. 한 환경으로 합치려면 numpy 버전을 맞춰야 한다.
+- Python 3.12.16과 numpy 2.5.5는 B가 쓰는 버전에 맞춘 것이다. C와는 아직 확인하지 않았다.
 
 ## 사진 읽기
 
@@ -46,6 +47,8 @@ if result.document:
 else:
     print(result.retake_reason, result.can_retry)   # 다시 찍기 안내
 ```
+
+사진은 문서 종류와 상관없이 항상 앞면, 뒷면 순서로 두 장을 보낸다. 기초연금처럼 한 장짜리 문서면 둘째 사진은 검사하지 않고 버린다.
 
 서버를 쓸 수 없으면 `ocr.vlm_client.ServerError`가 난다. 추측한 결과를 만들지 않는다.
 견본으로 채점하려면 `.venv\Scripts\python evaluate.py [license|pension|health_checkup] normal`을 실행한다. 글자가 5도 넘게 기울어진 사진(`tilt`)은 읽지 않고 다시 찍게 한다.

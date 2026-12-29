@@ -71,12 +71,43 @@ def test_nothing_private_leaves_the_laptop(degrees, capfd, caplog, tmp_path, mon
     assert not list(tmp_path.iterdir()), "파일을 남기지 않는다"
 
 
+def title(text):
+    return [OcrLine(text, ((0, 0), (400, 0), (400, 20), (0, 20)))]
+
+
 def test_bad_photo_never_reaches_ocr():
     def never(_):
         raise AssertionError("나쁜 사진은 읽지 않는다")
 
-    result = prepare([photo("normal1"), photo("blur2")], never)
-    assert (result.reason, result.page, result.images) == ("blurry", 2, ())
+    result = prepare([photo("blur2"), photo("normal2")], never)
+    assert (result.reason, result.page, result.images) == ("blurry", 1, ())
+
+
+def test_bad_back_is_retaken_without_reading_it():
+    """뒷면이 있는 문서는 앞면만 읽고, 나쁜 뒷면은 읽지 않고 다시 찍게 한다."""
+    read = []
+
+    def reader(image):
+        read.append(image)
+        return title("운전면허 적성검사 안내문")
+
+    result = prepare([photo("normal1"), photo("blur2")], reader)
+    assert (result.reason, result.page, result.images, len(read)) == ("blurry", 2, (), 1)
+
+
+@pytest.mark.parametrize("back", ["blank", "printed"])
+def test_back_of_one_page_notice_is_ignored(back):
+    """항상 두 장을 찍으므로, 한 장짜리 기초연금은 뒷면에 무엇이 찍혀도 쓰지 않는다."""
+    front, read = load_photo(ROOT / "samples/pension/normal1.jpg"), []
+    second = photo("normal2") if back == "printed" else Image.new("RGB", front.size, (225, 222, 215))
+
+    def reader(image):
+        assert image is not second, "뒷면은 읽지 않는다"
+        read.append(image)
+        return title("기초연금 신청 안내문")
+
+    result = prepare([front, second], reader)
+    assert (result.reason, result.form["doc_category"], len(result.images)) == (None, "pension", 1)
 
 
 def test_tilted_photo_is_retaken():
