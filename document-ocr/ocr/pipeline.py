@@ -9,7 +9,7 @@ from ocr.schema import MAX_RETAKES, RecognitionResult
 
 
 def recognize(photos, retake_count: int = 0, *, ask=None, read_lines=None) -> RecognitionResult:
-    """photos: 사진 파일 경로 1~2개. retake_count: 지금까지 다시 찍은 횟수.
+    """photos: 사진 1~2장. 파일 경로, 사진 데이터(bytes), data URL, PIL 사진을 받는다. retake_count: 지금까지 다시 찍은 횟수.
 
     서버를 쓸 수 없으면 vlm_client.ServerError를 낸다. 추측한 결과를 만들지 않는다.
     """

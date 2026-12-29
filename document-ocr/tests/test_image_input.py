@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 
 import numpy as np
@@ -76,3 +77,15 @@ def test_cropped_text_in_shade_is_found():
     pixels = np.asarray(photo, dtype=np.float32)
     shade = np.clip(0.7 + np.arange(photo.width) / photo.width, 0, 1)
     assert check_photo(Image.fromarray((pixels * shade[None, :, None]).astype(np.uint8))) == "cropped"
+
+
+def test_photo_from_screen_is_accepted():
+    """D의 화면이 보내는 data URL과 사진 데이터, 이미 연 사진을 모두 받는다."""
+    good = load_photo(SAMPLES / "normal1.jpg")
+    data = (SAMPLES / "normal1.jpg").read_bytes()
+    url = "data:image/jpeg;base64," + base64.b64encode(data).decode()
+    for photo in (data, url, good):
+        assert np.array_equal(np.asarray(load_photo(photo)), np.asarray(good))
+    for bad in (b"no", "data:image/jpeg;base64,@@", "data:image/jpeg;base64,"):
+        with pytest.raises(ValueError):
+            load_photo(bad)
