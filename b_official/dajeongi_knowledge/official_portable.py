@@ -1,5 +1,6 @@
 """B official retrieval only. One read-only portable snapshot per process."""
 from contextlib import contextmanager
+from . import request_scope
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
@@ -12,9 +13,9 @@ from qdrant_client import QdrantClient, models
 from dajeongi_knowledge import team_expanded as b
 from dajeongi_knowledge.team_official import client_adapter
 
-MANIFEST="109c0225729bbd3a7f74f5564b32bc1aa30eb51f6ad37494f4157c71b99512c5"
-COLLECTION="dajeongi_b74_v42"
-VERSION="b74-portable-4.2"
+MANIFEST="96ec6229e491fa9f3d4a8272417a4666d876217d9c0f33846f6a54f01945c719"
+COLLECTION="dajeongi_b88_compact_rc1"
+VERSION="b88-portable-4.4-compact-rc1"
 
 
 def read_pin(path, pin):
@@ -73,7 +74,7 @@ class Portable:
         idx=b.Index(root/"snapshot.json")
         self.cards,self._catalog=idx._cards,idx._catalog
         raw=read_pin(root/"cosine.f64",meta["vectors"])
-        if sorted(self.cards)!=meta["ids"] or len(self.cards)!=74:
+        if sorted(self.cards)!=meta["ids"] or len(self.cards)!=88:
             raise ValueError("point manifest")
         self.vectors=dict(zip(meta["ids"],struct.iter_unpack("<4096d",raw),strict=True))
         for k,c in self.cards.items():
@@ -190,7 +191,7 @@ def lookup(clauses, *, index, as_of, current, rights, authorize, embed_once, eng
         require_current(current)
         row=dict(number=pos,ref=ref,domain=d,ids=[],focus_ids=[],rank=[],linked=[],status="restricted")
         result.append(row)
-        text,denied=b.permitted_question(q)
+        text,denied=request_scope.check(q)
         if denied or not text or b.unsafe(q) or re.search(r"@|://|\d{6}[- ]?[1-4]\d{6}|01[016789][- ]?\d{3,4}[- ]?\d{4}",q):
             continue
         allowed=index.allowed(d,as_of,rights,a.get("region"),a.get("strict_region",False),a.get("screening_type"))

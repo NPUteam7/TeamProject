@@ -10,8 +10,8 @@ from dajeongi_knowledge.team_official import (BASELINE, BM25, DOMAINS, Vector, h
 from dajeongi_knowledge.team_changes import _metadata, period
 from dajeongi_knowledge.generation_eval import wire
 
-PIN = "d1b9b2699c9048ea8dcbc40859dd89df6f0532d64727c3abd69998e7c9853670"
-PROFILE = "official-expansion-4.2"
+PIN = "70b4168e9ef326bfb4c49d7f1b339d312aa1f3c5314761b9ac168c547c737d85"
+PROFILE = "official-expansion-4.4-dev"
 
 
 def permitted(card, on, *, local=False):

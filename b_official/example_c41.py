@@ -2,7 +2,7 @@
 from dajeongi_knowledge import official_portable as api, official_v41 as policy
 
 
-def search(index, clauses, *, as_of, current, rights, authorize, authorize_batch, client, batch_size=1, compact=False):
+def search(index, clauses, *, as_of, current, rights, authorize, authorize_batch, client, batch_size=1, compact=True):
     record = policy.retrieve(clauses, index=index, as_of=as_of, engine="qdrant",
                              current=current, rights=rights, authorize=authorize,
                              authorize_batch=authorize_batch, batch_size=batch_size, compact=compact,
@@ -33,3 +33,25 @@ def map_one_clause(record, packet, ref, *, doc_ids, as_of, current, rights):
                            score=row["scores"][key]))
     api.require_current(current)
     return result
+
+
+def deferred_review(index, record, packet, clause, key, *, as_of, current, rights):
+    """One additional internal check, using the original server-held clause only."""
+    api.require_current(current)
+    if packet != policy.review_packet(record, current=current, rights=rights):
+        raise PermissionError("stale packet")
+    row, = [r for r in packet["clauses"] if r["ref"] == clause["ref"]]
+    if key not in row["deferred_ids"] or clause["domain"] != row["domain"]:
+        raise PermissionError("wrong clause or scope")
+    allowed = index.allowed(row["domain"], as_of, rights, clause.get("region"),
+                            clause.get("strict_region", False), clause.get("screening_type"))
+    if key not in allowed:
+        raise PermissionError("out of scope")
+    stored, = [c for c in record["evidence"] if c["evidence_id"] == key]
+    actual = api.evidence(index, key, allowed, as_of)
+    if stored != actual or rights(key) is not True:
+        raise PermissionError("source, date or rights changed")
+    actual["related"] = [k for k in actual["related"] if k in row["ids"]]
+    api.require_current(current)
+    return dict(ref=row["ref"], evidence=actual, generation_authorized=False,
+                delivery_authorized=False, status="check_needed")

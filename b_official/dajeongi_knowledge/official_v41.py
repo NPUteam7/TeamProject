@@ -1,12 +1,13 @@
 """Optional server-side preparation for C. No generation, fallback approval or network defaults."""
 from hashlib import sha256
+from .support_cues import refine
 from copy import deepcopy
 from dajeongi_knowledge import official_portable as v4
 from dajeongi_knowledge.embedding import embed
 
 b = v4.b
-VERSION = "b74-4.2"
-COMPACT_VERSION = "b74-4.3"
+VERSION = "b88-4.4-base42-rc1"
+COMPACT_VERSION = "b88-4.4-compact-rc2"
 
 
 def batch_adapter(client, timeout=30):
@@ -42,7 +43,7 @@ def compact_priority(rank, related, hits, has_focus, scores):
     return primary + sorted(extras - set(primary))
 
 
-def decorate(row, index, chosen, focus, query_vector, requested_year=None, compact=False):
+def decorate(row, index, chosen, focus, query_vector, requested_year=None, compact=False, *, query=""):
     ids = row["ids"]
     scores = {}
     if ids:
@@ -52,7 +53,6 @@ def decorate(row, index, chosen, focus, query_vector, requested_year=None, compa
     links = {k:chosen[k]["related"] for k in ids}
     shortlist = (compact_priority(row["rank"], links, hits, bool(focus), scores)
                  if compact else choose(row["rank"], links, hits, bool(focus)))
-    highlights = [k for k in shortlist if k in hits]
     diff = []
     if requested_year is not None:
         for k in ids:
@@ -61,6 +61,9 @@ def decorate(row, index, chosen, focus, query_vector, requested_year=None, compa
             years = {int(y) for t in card.get("structured",[]) for y in t["structured"].get("years",[])}
             if years and requested_year not in years:
                 diff.append(k)
+    if compact and query:
+        shortlist = refine(query, focus, row, chosen, shortlist, diff)
+    highlights = [k for k in shortlist if k in hits]
     row.update(scores=scores, scope_conflict=diff, matched_ids=[k for k in highlights if k not in diff],
                review_ids=[k for k in ids if k not in highlights and k not in diff],
                priority_ids=[k for k in shortlist if k not in diff])
@@ -132,7 +135,7 @@ def retrieve(clauses, *, index, as_of, current, rights, authorize, embed_batch,
     cards = {c["evidence_id"]:c for c in result["evidence"]}
     for row,c,y in zip(result["clauses"],clauses,years,strict=True):
         vector = cache[approved[row["number"]]["sha256"]].values if row["ids"] else None
-        decorate(row,index,cards,c.get("focus"),vector,y,compact)
+        decorate(row,index,cards,c.get("focus"),vector,y,compact,query=c["query"])
     ok = sum(r["status"] in ("candidate","review") for r in result["clauses"])
     result.update(version=COMPACT_VERSION if compact else VERSION,status="review" if ok==len(clauses) else "partial_review" if ok else "check_needed")
     v4.require_current(current)
