@@ -1,0 +1,301 @@
+{
+  "illustration_only": true,
+  "note": "가상 근거와 점수를 이용한 계약 예시. 실제 내부 콘텐츠와 선택 필드 일부 생략.",
+  "record": {
+    "version": "b88-4.4-compact-rc2",
+    "generation_authorized": false,
+    "delivery_authorized": false,
+    "engine": "qdrant",
+    "status": "review",
+    "change_schema": "notice-changes-1",
+    "clauses": [
+      {
+        "ref": "a",
+        "domain": "driving_license",
+        "status": "candidate",
+        "matched_ids": [
+          "a1"
+        ],
+        "scope_conflict": [],
+        "unmatched_focus_indices": [],
+        "number": 1,
+        "rank": [
+          "a1",
+          "a2",
+          "a3"
+        ],
+        "linked": [],
+        "ids": [
+          "a1",
+          "a2",
+          "a3"
+        ],
+        "priority_ids": [
+          "a1"
+        ],
+        "focus_ids": [
+          "a1"
+        ],
+        "review_ids": [
+          "a2",
+          "a3"
+        ],
+        "scores": {
+          "a1": 0.75,
+          "a2": 0.5,
+          "a3": 0.48
+        }
+      },
+      {
+        "ref": "b",
+        "domain": "basic_pension",
+        "status": "candidate",
+        "matched_ids": [
+          "b1"
+        ],
+        "scope_conflict": [],
+        "unmatched_focus_indices": [],
+        "number": 2,
+        "rank": [
+          "b1",
+          "b2",
+          "b3"
+        ],
+        "linked": [],
+        "ids": [
+          "b1",
+          "b2",
+          "b3"
+        ],
+        "priority_ids": [
+          "b1"
+        ],
+        "focus_ids": [
+          "b1"
+        ],
+        "review_ids": [
+          "b2",
+          "b3"
+        ],
+        "scores": {
+          "b1": 0.75,
+          "b2": 0.5,
+          "b3": 0.48
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "a1",
+        "domain": "driving_license",
+        "title": "형식 예시",
+        "section": "예시 구간 a1",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/a1",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      },
+      {
+        "evidence_id": "a2",
+        "domain": "driving_license",
+        "title": "형식 예시",
+        "section": "예시 구간 a2",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/a2",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      },
+      {
+        "evidence_id": "a3",
+        "domain": "driving_license",
+        "title": "형식 예시",
+        "section": "예시 구간 a3",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/a3",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      },
+      {
+        "evidence_id": "b1",
+        "domain": "basic_pension",
+        "title": "형식 예시",
+        "section": "예시 구간 b1",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/b1",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      },
+      {
+        "evidence_id": "b2",
+        "domain": "basic_pension",
+        "title": "형식 예시",
+        "section": "예시 구간 b2",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/b2",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      },
+      {
+        "evidence_id": "b3",
+        "domain": "basic_pension",
+        "title": "형식 예시",
+        "section": "예시 구간 b3",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/b3",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      }
+    ]
+  },
+  "packet": {
+    "version": "b88-4.4-compact-rc2",
+    "generation_authorized": false,
+    "delivery_authorized": false,
+    "clauses": [
+      {
+        "ref": "a",
+        "domain": "driving_license",
+        "status": "candidate",
+        "matched_ids": [
+          "a1"
+        ],
+        "scope_conflict": [],
+        "unmatched_focus_indices": [],
+        "ids": [
+          "a1"
+        ],
+        "deferred_ids": [
+          "a2",
+          "a3"
+        ]
+      },
+      {
+        "ref": "b",
+        "domain": "basic_pension",
+        "status": "candidate",
+        "matched_ids": [
+          "b1"
+        ],
+        "scope_conflict": [],
+        "unmatched_focus_indices": [],
+        "ids": [
+          "b1"
+        ],
+        "deferred_ids": [
+          "b2",
+          "b3"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "a1",
+        "domain": "driving_license",
+        "title": "형식 예시",
+        "section": "예시 구간 a1",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/a1",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      },
+      {
+        "evidence_id": "b1",
+        "domain": "basic_pension",
+        "title": "형식 예시",
+        "section": "예시 구간 b1",
+        "agency": "예시 기관",
+        "source_type": "official",
+        "page": null,
+        "url": "https://example.invalid/b1",
+        "content": "예시 본문",
+        "quote": "예시 본문",
+        "representation": "excerpt",
+        "scope": "예시",
+        "reference_year": null,
+        "effective_from": null,
+        "related": [],
+        "change_meta": {
+          "as_of": "2026-12-29",
+          "changes": []
+        }
+      }
+    ]
+  }
+}

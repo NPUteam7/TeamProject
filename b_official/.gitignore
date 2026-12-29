@@ -1,0 +1,7 @@
+data/
+*.zip
+.env*
+.venv/
+.uv-cache/
+__pycache__/
+private/

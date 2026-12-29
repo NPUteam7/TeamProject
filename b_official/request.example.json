@@ -1,0 +1,18 @@
+[
+  {
+    "ref": "a",
+    "domain": "driving_license",
+    "query": "운전면허 갱신 관련 경과조치",
+    "focus": [
+      "경과조치"
+    ]
+  },
+  {
+    "ref": "b",
+    "domain": "basic_pension",
+    "query": "기초연금 지급결정 통지",
+    "focus": [
+      "통지"
+    ]
+  }
+]
