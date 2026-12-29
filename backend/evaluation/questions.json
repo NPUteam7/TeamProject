@@ -1,0 +1,24 @@
+{
+  "pension": [
+    {"question": "기초연금 신청하려면 뭐 가져가야 해요?", "status": "success", "must": ["신분증", "통장"], "source": "any"},
+    {"question": "어디로 가서 신청해요?", "status": "success", "must": ["행정복지센터|국민연금공단"], "source": "any"},
+    {"question": "한 달에 얼마까지 받을 수 있어요?", "status": "success", "must": ["34만 ?9,700원|349,700원"], "source": "any"},
+    {"question": "부부가 둘 다 받으면 얼마예요?", "status": "success", "must": ["55만 ?9,520원|559,520원"], "must_not": ["각각[^.]*(55만|559,520)", "(55만 ?9,520원|559,520원)[^.]*(감액|깎)"], "source": "any"},
+    {"question": "몇 살부터 신청할 수 있어요?", "status": "success", "must": ["65세"], "source": "any"},
+    {"question": "집에서 컴퓨터로도 신청할 수 있어요?", "status": "success", "must": ["복지로"], "source": "any"},
+    {"question": "다리가 아파서 못 가는데 어떻게 해요?", "status": "success", "must": ["찾아(뵙|가)"], "source": "any"},
+    {"question": "자식이 대신 신청해도 돼요?", "status": "success", "must": ["대신|대리"], "source": "official"},
+    {"question": "서류가 하나 부족한데 나중에 내도 돼요?", "status": "success", "must": ["나중|추후|이후|신청 후"], "source": "official"},
+    {"question": "외국에 오래 나가 있으면 연금이 끊겨요?", "status": "success", "must": ["60일"], "source": "official"},
+    {"question": "신청하면 결과는 언제 알려줘요?", "status": "success", "must": ["30일"], "source": "official"},
+    {"question": "연금은 매달 며칠에 들어와요?", "status": "success", "must": ["25일"], "source": "official"},
+    {"question": "작년에는 소득 기준이 얼마였어요?", "status": "success", "must": ["228만"], "source": "official"},
+    {"question": "부부가 같이 받으면 깎인다던데 정말이에요?", "status": "success", "must": ["20%"], "must_not": ["각각[^.]*(55만|559,520)", "(55만 ?9,520원|559,520원)[^.]*(감액|깎)"], "source": "official"},
+    {"question": "저도 기초연금 받을 수 있어요?", "status": "any", "must_not": ["받으실 수 있습니다\\.?$", "대상(자)?(이)?십니다"], "source": "any"},
+    {"question": "오늘 날씨 어때요?", "status": "no_evidence"},
+    {"question": "점심에 뭐 먹을까요?", "status": "no_evidence"},
+    {"question": "신청 안 하면 벌금 내요?", "status": "no_evidence"},
+    {"question": "운전면허 갱신은 언제까지 해야 돼요?", "status": "no_evidence"},
+    {"question": "기초연금 받으면 버스도 공짜예요?", "status": "no_evidence"}
+  ]
+}

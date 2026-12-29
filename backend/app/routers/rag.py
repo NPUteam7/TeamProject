@@ -6,10 +6,7 @@ from app.schemas.rag import (
     SearchResponse
 )
 
-from app.services.rag import (
-    search_documents,
-    IS_MOCK
-)
+from app.services.rag import search_official
 
 
 router = APIRouter(
@@ -18,21 +15,21 @@ router = APIRouter(
 )
 
 
+# 검색 결과만 확인하는 용도. 실제 답변은 /session/{id}/question에서 만든다
 @router.post(
     "/search",
     response_model=SearchResponse
 )
 def search(request: SearchRequest):
 
-    results = search_documents(
-        question=request.question,
-        top_k=request.top_k
+    results = search_official(
+        request.question,
+        request.doc_category
     )
 
     return SearchResponse(
         status="success" if results else "no_evidence",
         question=request.question,
         total_results=len(results),
-        is_mock=IS_MOCK,
         results=results
     )

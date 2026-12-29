@@ -50,6 +50,9 @@ def extract_numeric_values(
 
     values = set()
 
+    # 법 조문의 "100분의 20"은 20%와 같음
+    text = re.sub(r"100분의\s*(\d+)", r"\1%", text)
+
     for match in MONEY_PATTERN.finditer(text):
 
         parts = [
