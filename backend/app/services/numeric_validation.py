@@ -13,9 +13,25 @@ from app.services.date_validation import (
 NUMERIC_PATTERN = re.compile(
     r"(?P<number>\d[\d,]*(?:\.\d+)?)"
     r"\s*"
-    r"(?P<unit>개월|시간|년도|원|년|월|일|세|살|분|"
-    r"초|종|회|번|명|장|개|%|만원)"
+    r"(?P<unit>개월|시간|년도|년|월|일|세|살|분|"
+    r"초|종|회|번|명|장|개|%)"
 )
+
+
+# 금액은 "34만 9,700원"처럼 단위가 섞이므로 통째로 읽는다
+MONEY_PATTERN = re.compile(
+    r"(?:(?P<eok>\d[\d,]*(?:\.\d+)?)\s*억\s*)?"
+    r"(?:(?P<man>\d[\d,]*(?:\.\d+)?)\s*만\s*)?"
+    r"(?:(?P<cheon>\d[\d,]*(?:\.\d+)?)\s*천\s*)?"
+    r"(?P<won>\d[\d,]*(?:\.\d+)?)?\s*원"
+)
+
+MONEY_UNITS = {
+    "eok": 100_000_000,
+    "man": 10_000,
+    "cheon": 1_000,
+    "won": 1
+}
 
 
 # 날짜는 별도의 날짜 검증 함수에서 처리
@@ -34,6 +50,20 @@ def extract_numeric_values(
 
     values = set()
 
+    for match in MONEY_PATTERN.finditer(text):
+
+        parts = [
+            Decimal(match.group(name).replace(",", "")) * size
+            for name, size in MONEY_UNITS.items()
+            if match.group(name)
+        ]
+
+        # "지원", "병원"처럼 숫자가 없는 "원"은 금액이 아님
+        if parts:
+            values.add((sum(parts), "원"))
+
+    text = MONEY_PATTERN.sub(" ", text)
+
     for match in NUMERIC_PATTERN.finditer(text):
 
         number = match.group("number")
@@ -49,10 +79,6 @@ def extract_numeric_values(
 
         elif unit == "살":
             unit = "세"
-
-        elif unit == "만원":
-            number *= 10000
-            unit = "원"
 
         values.add((number, unit))
 
@@ -92,6 +118,17 @@ def find_unsupported_values(
     unsupported_values = (
         generated_values - evidence_values
     )
+
+    # "129"를 "129번"이라고 말한 전화번호는 숫자가 근거에 있으면 허용
+    unsupported_values = {
+        (number, unit)
+        for number, unit in unsupported_values
+        if not (
+            unit == "번"
+            and number >= 100
+            and re.search(rf"(?<!\d){number}(?!\d)", evidence_text)
+        )
+    }
 
     # 4. 잘못된 날짜도 검증 실패 목록에 추가
     for year, month, day in unsupported_dates:

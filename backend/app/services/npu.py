@@ -15,7 +15,9 @@ def generate_answer(messages: list[dict]) -> str:
         model=NPU_MODEL,
         messages=messages,
         temperature=0.1,
-        max_tokens=4096
+        max_tokens=4096,
+        # 생각하기를 켜면 생각하는 데 max_tokens를 다 써서 답이 비어 버린다
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}}
     )
 
 
