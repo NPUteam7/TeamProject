@@ -45,13 +45,16 @@ class OcrLine:
         return math.hypot(x2 - x1, y2 - y1)
 
 
-def straighten(image: Image.Image, lines: list[OcrLine]):
-    """기울어진 사진과 글자 위치를 함께 똑바로 돌린다."""
+def tilt(lines: list[OcrLine]) -> float:
+    """글자 줄이 기울어진 각도(라디안). 잴 만한 긴 줄이 없으면 0."""
     long = [l for l in lines if l.points[1][0] - l.points[0][0] > 4 * l.height]
-    if not long:
-        return image, lines
-    angle = median(math.atan2(l.points[1][1] - l.points[0][1], l.points[1][0] - l.points[0][0])
-                   for l in long)
+    return median(math.atan2(l.points[1][1] - l.points[0][1], l.points[1][0] - l.points[0][0])
+                  for l in long) if long else 0.0
+
+
+def straighten(image: Image.Image, lines: list[OcrLine]):
+    """조금 기울어진 사진과 글자 위치를 함께 똑바로 돌린다."""
+    angle = tilt(lines)
     if abs(angle) < math.radians(0.3):
         return image, lines
     turned = image.rotate(math.degrees(angle), expand=True, fillcolor=(112, 112, 112),

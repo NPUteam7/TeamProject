@@ -48,7 +48,7 @@ else:
 ```
 
 서버를 쓸 수 없으면 `ocr.vlm_client.ServerError`가 난다. 추측한 결과를 만들지 않는다.
-견본으로 채점하려면 `.venv\Scripts\python evaluate.py [license|pension|health_checkup] [normal|tilt]`를 실행한다.
+견본으로 채점하려면 `.venv\Scripts\python evaluate.py [license|pension|health_checkup] normal`을 실행한다. 글자가 5도 넘게 기울어진 사진(`tilt`)은 읽지 않고 다시 찍게 한다.
 
 ## JSON 사용 방법
 

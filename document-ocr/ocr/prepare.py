@@ -1,12 +1,15 @@
 """사진을 검사하고 개인정보를 가린다. 여기를 통과한 사진만 서버로 보낼 수 있다."""
 
+import math
 from dataclasses import dataclass
 
 from PIL import Image
 
 from ocr.classify import classify
 from ocr.image_input import check_photo
-from ocr.masking import MaskingError, leaks, mask_pages
+from ocr.masking import MaskingError, leaks, mask_pages, tilt
+
+MAX_TILT = 5    # 이보다 많이 기울면(도) 다시 찍는다. 카메라를 고정하므로 큰 각도는 읽지 않는다. 임시값
 
 
 @dataclass(frozen=True)
@@ -26,7 +29,12 @@ def prepare(photos, read_lines=None) -> Prepared:
     for number, photo in enumerate(photos, 1):
         if reason := check_photo(photo):
             return Prepared(reason, number)
-    pages = [(photo, read_lines(photo)) for photo in photos]
+    pages = []
+    for number, photo in enumerate(photos, 1):
+        lines = read_lines(photo)
+        if abs(math.degrees(tilt(lines))) > MAX_TILT:
+            return Prepared("tilted", number)
+        pages.append((photo, lines))
     form = classify([lines for _, lines in pages])
     if form is None:
         return Prepared("unknown_form", 1)

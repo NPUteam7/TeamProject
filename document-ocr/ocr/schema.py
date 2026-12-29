@@ -18,7 +18,7 @@ LICENSE_TARGETS = {"전체", "1종", "2종"}
 
 Text = Annotated[str, StringConstraints(pattern=r"\S")]
 RetakeReason = Literal[
-    "blurry", "dark", "glare", "cropped",
+    "blurry", "dark", "glare", "cropped", "tilted",
     "name_not_found", "unknown_form", "required_missing",
 ]
 

@@ -1,6 +1,6 @@
 """시연용 견본을 실제 서버로 읽고 정답과 비교한다.
 
-실행: .venv\\Scripts\\python evaluate.py [license|pension|health_checkup] [normal|tilt]
+실행: .venv\\Scripts\\python evaluate.py [license|pension|health_checkup] normal
 """
 
 import json

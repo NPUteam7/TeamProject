@@ -2,9 +2,11 @@
 
 import json
 import logging
+import math
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 import ocr.local_ocr as local_ocr
 from ocr.classify import compact
@@ -23,8 +25,14 @@ def photo(name):
     return load_photo(ROOT / f"samples/license/{name}.jpg")
 
 
-@pytest.mark.parametrize("kind", ["normal", "tilt"])
-def test_nothing_private_leaves_the_laptop(kind, capfd, caplog, tmp_path, monkeypatch):
+def turned(path, degrees):
+    """기준보다 조금 덜 기울어져, 다시 찍지 않고 서버로 보내는 사진을 만든다."""
+    return load_photo(path).rotate(degrees, expand=True, fillcolor=(112, 112, 112),
+                                   resample=Image.Resampling.BICUBIC)
+
+
+@pytest.mark.parametrize("degrees", [0, 3])     # 견본이 이미 1도 기울어 있어 모두 4도가 된다
+def test_nothing_private_leaves_the_laptop(degrees, capfd, caplog, tmp_path, monkeypatch):
     """서버로 보내는 모든 사진을 다시 읽어, 가짜 이름과 주소가 없는지 본다."""
     monkeypatch.chdir(tmp_path)
     caplog.set_level(logging.DEBUG)
@@ -45,7 +53,9 @@ def test_nothing_private_leaves_the_laptop(kind, capfd, caplog, tmp_path, monkey
                 table["rows"][0][1] = "1577-1120"
         return answer
 
-    result = recognize([ROOT / f"samples/license/{kind}{n}.jpg" for n in (1, 2)], ask=ask)
+    photos = [turned(ROOT / f"samples/license/normal{n}.jpg", degrees) for n in (1, 2)]
+    monkeypatch.setattr("ocr.pipeline.load_photos", lambda _: photos)
+    result = recognize(photos, ask=ask)
     assert result.status == "ok"
     assert len(sent) == 5, "두 면, 좌우 표 조각, 다시 읽을 구역"
     again = sent.pop()
@@ -67,6 +77,24 @@ def test_bad_photo_never_reaches_ocr():
 
     result = prepare([photo("normal1"), photo("blur2")], never)
     assert (result.reason, result.page, result.images) == ("blurry", 2, ())
+
+
+def test_tilted_photo_is_retaken():
+    """많이 기울어진 사진은 서버로 보내지 않고 다시 찍게 한다."""
+    def never(*_):
+        raise AssertionError("기울어진 사진은 서버로 보내지 않는다")
+
+    result = recognize([ROOT / "samples/license/tilt1.jpg"], ask=never)
+    assert (result.status, result.retake_reason, result.retake_page) == ("retake", "tilted", 1)
+    assert result.document is None
+
+
+@pytest.mark.parametrize("degrees,reason", [(-6, "tilted"), (-4, "unknown_form"), (4, "unknown_form"), (6, "tilted")])
+def test_tilt_limit(degrees, reason):
+    """기준 안쪽은 다음 단계(문서 종류 확인)로 넘어간다."""
+    x, y = 400 * math.cos(math.radians(degrees)), 400 * math.sin(math.radians(degrees))
+    line = OcrLine("전기요금 고지서", ((0, 0), (x, y), (x, y + 20), (0, 20)))
+    assert prepare([photo("normal1")], lambda _: [line]).reason == reason
 
 
 def test_unknown_form_stops():
@@ -94,11 +122,11 @@ def test_retake_result_without_server():
     assert (result.retake_count, result.can_retry, result.document) == (1, True, None)
 
 
-@pytest.mark.parametrize("kind", ["normal", "tilt"])
-def test_checkup_name_and_number_are_hidden(kind):
+@pytest.mark.parametrize("degrees", [0, 3])
+def test_checkup_name_and_number_are_hidden(degrees):
     """건강검진표의 받는 사람, 성명, 증번호가 가린 사진에서 읽히지 않는다."""
     private = json.loads((ROOT / "samples/answers/health_checkup.json").read_text(encoding="utf-8"))["private"]
-    ready = prepare([load_photo(ROOT / f"samples/health_checkup/{kind}1.jpg")])
+    ready = prepare([turned(ROOT / "samples/health_checkup/normal1.jpg", degrees)])
     assert ready.reason is None and ready.form["doc_category"] == "health_checkup"
     text = compact("".join(l.text for l in local_ocr.read_lines(ready.images[0])))
     assert not [name for name, value in private.items() if compact(value) in text]
