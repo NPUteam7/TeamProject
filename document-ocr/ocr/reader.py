@@ -85,6 +85,14 @@ def _own(entries, before, others):
     return [e for e in entries if not e.clear or closest(e, others) < 0.8 or closest(e, before) >= closest(e, others)]
 
 
+def _keep_target(entries, seen):
+    """처음에 어느 모델이든 읽은 대상 표시가 다시 읽을 때 사라졌으면 확정하지 않는다."""
+    lost = [normalize(e.text) for e in seen if e.clear and e.applies_to != ("전체",)]
+    return [UNCLEAR if e.applies_to == ("전체",) and any(
+        SequenceMatcher(None, normalize(e.text), text, autojunk=False).ratio() > 0.8 for text in lost) else e
+        for e in entries]
+
+
 def _merge(old, new):
     """두 번 읽은 표를 줄마다 합친다. 두 번 다 확인됐는데 값이 다르면 읽지 못한 것으로 둔다."""
     result = []
@@ -145,7 +153,7 @@ def read_pages(form, images, lines, ask=None):
                 if problem:
                     part = crop_section(image, page_lines, a or b or [])
                     others = [e for other, found in first[0].items() if other != name for e in found]
-                    retries.append((reading, section, a, others, both(part, [section])))
+                    retries.append((reading, section, a, a + (b or []), others, both(part, [section])))
             results.append(reading)
 
         for done, index, part, jobs in part_retries:
@@ -161,12 +169,12 @@ def read_pages(form, images, lines, ask=None):
                 if not reading.sections[name]:
                     reading.missing.append(name)
 
-        for reading, section, before, others, pair in retries:
+        for reading, section, before, seen, others, pair in retries:
             name = section["name"]
             first, second = (job.result() for job in pair)
             a = _own(first[0][name], before, others) if first[0] else []
             b = _own(second[0][name], before, others) if second[0] else None
-            entries, _ = compare(section, a, b)
+            entries = _keep_target(compare(section, a, b)[0], seen)
             old = reading.sections[name]
             # 다시 읽어 항목이 줄었다면 잘린 사진에서 빠뜨린 것일 수 있으므로 처음 결과를 쓴다.
             clear, unclear = ([sum(e.clear is want for e in x) for x in (entries, old)] for want in (True, False))

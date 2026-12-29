@@ -53,17 +53,19 @@ def same(a: Entry, b: Entry, table: bool) -> bool:
             and len(a.data) == len(b.data))
 
 
-def _pair(first, second, table):
-    """같은 문장끼리 짝을 짓는다. 짝이 없으면 None을 붙인다."""
+def _pair(first, second, key):
+    """같은 문장끼리 짝을 짓는다. 짝이 없으면 None을 붙인다.
+
+    key: 표에서 줄을 구별하는 열의 이름. 글이면 None.
+    """
     left = list(range(len(second)))
     pairs = []
     for a in first:
         best, score = None, SIMILAR
         for i in left:
             b = second[i]
-            if table:
-                key = next(iter(a.data.values()), a.text)
-                value = 1.0 if key == next(iter(b.data.values()), b.text) else 0.0
+            if key:
+                value = float(normalize(a.data.get(key, a.text)) == normalize(b.data.get(key, b.text)))
             else:
                 value = SequenceMatcher(None, normalize(a.text), normalize(b.text), autojunk=False).ratio()
                 value += 0.01 * (set(a.applies_to) == set(b.applies_to))
@@ -87,7 +89,7 @@ def compare(section: dict, first: list[Entry], second: list[Entry] | None):
             result.append(a if a.clear and valid_format(a) and not has_critical(a) else UNCLEAR)
         extra = []
     else:
-        pairs, extra = _pair(first, second, table)
+        pairs, extra = _pair(first, second, section.get("key", section["columns"][0]) if table else None)
         for a, b in pairs:
             good = a.clear and b is not None and b.clear and same(a, b, table) and valid_format(a)
             result.append(replace(a) if good else UNCLEAR)

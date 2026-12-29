@@ -31,12 +31,13 @@ def make_prompt(form: dict, sections: list[dict]) -> str:
             row = ["칸"] * len(section["columns"])
             wanted.append({"name": section["name"], "columns": section["columns"], "rows": [row, row]})
         else:
-            wanted.append({"name": section["name"], "texts": ["[대상]", "· 첫째 문장", "· 둘째 문장"]})
+            wanted.append({"name": section["name"], "texts": ["· 첫째 문장", "· 둘째 문장"]})
         for name in section.get("merged", ()):
             notes.append(f'- "{section["name"]}" 표의 "{name}" 열은 여러 줄이 한 칸으로 합쳐져 있고 빈칸이 없습니다. '
                          "모든 줄에 그 줄이 속한 칸의 값을 빠짐없이 적으세요.")
         if "hint" in section:
             notes.append(f'- "{section["name"]}" 구역: {section["hint"]}')
+    labels = ", ".join(f"[{name}]" for name in form["targets"])
     example = json.dumps({"year": 2000, "sections": wanted}, ensure_ascii=False)
     return f"""사진은 "{form['doc_type']}"의 한 면입니다. 보이는 글자를 위에서부터 그대로 옮겨 적으세요.
 
@@ -45,7 +46,7 @@ def make_prompt(form: dict, sections: list[dict]) -> str:
 - 요약하거나 고치거나 추측하지 마세요. 사진에 없는 내용은 적지 마세요.
 - 아래 구역만 읽고, 구역 이름은 그대로 쓰세요. 사진에 없는 구역은 빼세요.
 - texts에는 글머리표(·) 하나를 반드시 한 줄로 따로 적으세요. 여러 문장을 쉼표로 합치지 마세요. 줄이 바뀌어도 같은 글머리표의 글이면 이어서 적으세요.
-- [ ] 안에 적힌 대상 표시가 나오면 그 위치에 "[대상]"처럼 한 줄로 따로 적으세요. 대상 표시가 없는 구역에는 적지 마세요.
+- 글 위에 대괄호로 적힌 대상 표시가 보이면, 그 위치에 보이는 글자 그대로 한 줄로 따로 적으세요. 이 문서에 나올 수 있는 표시는 {labels}입니다. 보이지 않으면 적지 마세요.
 - 화살표로 이어진 네모 칸들은 "첫 칸 → 둘째 칸"처럼 한 줄로 적으세요.
 - 표는 한 줄을 rows의 한 줄로 적으세요. 표가 좌우로 나뉘어 있으면 왼쪽 표를 끝까지 적은 뒤 오른쪽 표를 새로운 줄들로 이어서 적으세요. 좌우를 한 줄에 붙이지 마세요.
 - 세로로 합쳐진 칸의 값은 그 칸에 걸친 모든 줄에 똑같이 반복해서 적으세요. 원래 비어 있는 칸은 ""로 적으세요.
@@ -107,6 +108,9 @@ def _lines(form, section, lines):
         if not isinstance(line, str):
             pieces.append(UNREADABLE)
             continue
+        if pieces and line.lstrip().startswith("(") and not re.search(r"\]\s*$", pieces[-1]):
+            pieces[-1] += " " + line.strip()        # 앞 문장에 딸린 괄호 설명
+            continue
         pieces += [p for p in re.split(r"(?:^|(?<=[\s,]))[·•ㆍ▪■]\s+", line) if p.strip(" ,")]
     for piece in pieces:
         text = re.sub(r"^\s*[·•ㆍ▪■]\s*", "", " ".join(piece.split())).rstrip(",")
@@ -114,8 +118,7 @@ def _lines(form, section, lines):
             continue        # 제목만 옮겨 적은 줄
         label = re.match(r"\[([^\]]+)\]\s*", text)
         if label and "가림" not in label[1]:
-            # 표시가 없는데 질문의 예시를 그대로 따라 적은 경우는 모두로 본다.
-            found = ("전체",) if label[1] == "대상" else _targets(form, label[1])
+            found = _targets(form, label[1])
             rest = text[label.end():]
             if found or not rest:
                 applies_to, text = found, rest
@@ -213,7 +216,10 @@ def _rows(section, rows):
                 entries.append(UNCLEAR)
                 continue
             data = {name: cell or BLANK for name, cell in zip(columns, cells)}
-            entries.append(Entry(", ".join(f"{k}: {v}" for k, v in data.items()), ("전체",), data))
+            # "위암 (40세 이상)"처럼 끝의 괄호에 대상이 적힌 열이 있는 표
+            target = re.search(r"\(([^()]*\d+세[^()]*)\)$", data.get(section.get("target_column"), ""))
+            entries.append(Entry(", ".join(f"{k}: {v}" for k, v in data.items()),
+                                 (" ".join(target[1].split()),) if target else ("전체",), data))
     return entries
 
 

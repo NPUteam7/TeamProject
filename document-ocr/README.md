@@ -3,7 +3,7 @@
 안내문 사진에서 개인정보를 가리고 내용을 읽어 JSON으로 만든다.
 대상은 운전면허 적성검사, 기초연금, 건강검진 안내문이다.
 
-운전면허 안내문을 처리하는 코드는 모두 연결했다. 만든 견본 사진으로는 실제 서버 모델까지 시험했다(결과는 `docs/process-log.md` 14번). **인쇄해서 찍은 사진으로는 아직 시험하지 않았다.** 기초연금과 건강검진은 아직 지원하지 않는다.
+세 문서 모두 만든 견본 사진으로 실제 서버 모델까지 시험했다. 결과는 `docs/process-log.md` 14번과 15번에 있다. **인쇄해서 찍은 사진으로는 아직 시험하지 않았다.**
 
 ## 실행 (Windows, Python 3.12)
 
@@ -14,7 +14,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pytest
 ```
 
-처음 실행할 때 노트북 OCR 모델을 내려받으므로 인터넷 연결이 필요하다. 전체 시험은 약 1분 걸린다.
+처음 실행할 때 노트북 OCR 모델을 내려받으므로 인터넷 연결이 필요하다. 전체 시험은 2~3분 걸린다.
 
 ## 패키지 버전
 
@@ -48,7 +48,7 @@ else:
 ```
 
 서버를 쓸 수 없으면 `ocr.vlm_client.ServerError`가 난다. 추측한 결과를 만들지 않는다.
-견본으로 채점하려면 `.venv\Scripts\python evaluate.py`를 실행한다.
+견본으로 채점하려면 `.venv\Scripts\python evaluate.py [license|pension|health_checkup] [normal|tilt]`를 실행한다.
 
 ## JSON 사용 방법
 
@@ -65,13 +65,13 @@ else:
 - 절차는 `data`에 `단계1`, `단계2` 순서로 담는다.
 - `applies_to`는 적용 대상이다. 운전면허 항목에는 `전체`, `1종`, `2종` 중 하나가 꼭 들어간다.
 
-예시는 사람이 옮겨 적은 형식 견본이며 인식 결과가 아니다. 금액과 규정은 옛날 값일 수 있고,
+예시는 사람이 옮겨 적은 형식 견본이며 인식 결과가 아니다. 운전면허는 2023년, 기초연금과 건강검진은 2026년 자료가 바탕이라 지금과 다를 수 있고,
 건강검진의 대상 여부와 비용은 가짜 값이다. 실제 안내에 쓰지 않는다.
 
 ## 시연용 견본
 
-`samples/license/`에 운전면허 견본(`print.pdf`)과 시험 사진이 있다. 이름, 주소, 번호는 모두 가짜다.
-2023년 양식의 구성을 본떴지만 실제 안내문과 똑같지는 않다. 정답은 `samples/answers/license.json`이며 채점에만 쓴다.
-다시 만들려면 `.venv\Scripts\python samples\make_license.py`를 실행한다. Microsoft Edge가 필요하다.
+`samples/`의 `license`, `pension`, `health_checkup` 폴더에 인쇄용 견본(`print.pdf`)과 시험 사진이 있다. 이름, 주소, 번호는 모두 가짜다.
+실제 안내문의 구성을 본떴지만 똑같지는 않다. 정답은 `samples/answers/`에 있으며 채점에만 쓴다.
+다시 만들려면 `samples\make_license.py`(운전면허)와 `samples\make_notices.py`(기초연금, 건강검진)를 실행한다. Microsoft Edge가 필요하다.
 
 문제를 어떻게 풀었는지는 [과정 기록](docs/process-log.md)에 있다.

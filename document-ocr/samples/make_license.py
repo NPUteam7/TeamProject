@@ -119,17 +119,17 @@ def cropped(image):
     return image.crop((0, 0, int(image.width * 0.8), image.height))
 
 
-def main():
-    OUT.mkdir(exist_ok=True)
-    answer = json.loads((HERE / "answers" / "license.json").read_text(encoding="utf-8"))
+def save_samples(out, htmls):
+    """그림, 인쇄용 PDF, 시험 사진 5종을 저장한다."""
+    out.mkdir(exist_ok=True)
     pages = []
-    for number, html in enumerate(build_pages(answer), 1):
-        path = OUT / f"page{number}.png"
+    for number, html in enumerate(htmls, 1):
+        path = out / f"page{number}.png"
         render(html, path)
         image = Image.open(path).convert("RGB")
         image.save(path, optimize=True)
         pages.append(image)
-    pages[0].save(OUT / "print.pdf", save_all=True, append_images=pages[1:], resolution=150 * SCALE)
+    pages[0].save(out / "print.pdf", save_all=True, append_images=pages[1:], resolution=150 * SCALE)
     for number, page in enumerate(pages, 1):
         normal = photo(page)
         shots = {
@@ -140,8 +140,8 @@ def main():
             "crop": cropped(normal),
         }
         for name, shot in shots.items():
-            shot.save(OUT / f"{name}{number}.jpg", quality=88)
+            shot.save(out / f"{name}{number}.jpg", quality=88)
 
 
 if __name__ == "__main__":
-    main()
+    save_samples(OUT, build_pages(json.loads((HERE / "answers" / "license.json").read_text(encoding="utf-8"))))

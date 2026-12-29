@@ -125,6 +125,35 @@ def _names(lines, anchors):
     return boxes, names, seen
 
 
+def _fields(lines, labels):
+    """표에서 "성명" 같은 칸 이름의 오른쪽 칸을 찾는다."""
+    boxes, values, seen = [], set(), set()
+    for label in labels:
+        for line in lines:
+            text = compact(line.text)
+            if not text.startswith(label):
+                continue
+            if text != label:       # 칸 이름과 값이 한 줄로 읽힌 경우
+                start, end = _find(line, label)[1], len(line.text)
+                source, value = line, text[len(label):].lstrip(":")
+            else:
+                x2, middle = line.box[2], (line.box[1] + line.box[3]) / 2
+                right = [l for l in lines if l is not line and l.box[1] < middle < l.box[3] and l.box[0] >= x2 - line.height]
+                source = min(right, key=lambda l: l.box[0], default=None)
+                if source is None or any(compact(source.text).startswith(other) for other in labels):
+                    continue
+                start, end, value = 0, len(source.text), compact(source.text)
+            if not value:
+                continue
+            left, top, right_edge, bottom = _span_box(source, start, end)
+            boxes.append((min(left, line.box[2] + line.height * 0.3) if source is not line else left,
+                          top, right_edge, bottom))
+            seen.add(label)
+            if len(value) >= 2:
+                values.add(value)
+    return boxes, values, seen
+
+
 def _address_area(lines, areas, page):
     """받는 사람 칸을 우편번호와 바코드까지 통째로 가린다."""
     marks = [l for l in lines if any(compact(a) in compact(l.text) for a in areas)
@@ -157,16 +186,20 @@ def _numbers(lines):
 
 
 def mask_pages(pages, form):
-    """pages: (사진, OcrLine 목록)의 목록. 가린 사진, 그 사진의 글자 줄, 면마다 가린 곳이 있는지, 찾은 이름을 돌려준다.
+    """pages: (사진, OcrLine 목록)의 목록. 가린 사진, 그 사진의 글자 줄, 면마다 가린 곳이 있는지, 찾은 이름과 번호를 돌려준다.
 
-    찾은 이름은 가린 뒤 검사에만 쓰고 저장하지 않는다.
+    찾은 값은 가린 뒤 검사에만 쓰고 저장하지 않는다.
     """
     private = form["private"]
     pages = [straighten(image, lines) for image, lines in pages]
-    found = [_names(lines, private["name_before"]) for _, lines in pages]
+    labels = private.get("fields", [])
+    found = []
+    for _, lines in pages:
+        by_name, by_field = _names(lines, private["name_before"]), _fields(lines, labels)
+        found.append((by_name[0] + by_field[0], by_name[1] | by_field[1], by_name[2] | by_field[2]))
     for number, (_, _, seen) in enumerate(found):
         has_name = number < len(form["pages"]) and form["pages"][number]["has_name"]
-        if has_name and seen != set(private["name_before"]):
+        if has_name and seen != set(private["name_before"]) | set(labels):
             raise MaskingError(f"{number + 1}번째 사진에서 이름 자리를 찾지 못했습니다", number + 1)
     names = set().union(*(names for _, names, _ in found))
     results, changed = [], []

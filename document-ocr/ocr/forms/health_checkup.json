@@ -1,0 +1,106 @@
+{
+  "doc_category": "health_checkup",
+  "doc_type": "건강검진 안내문",
+  "title_keywords": [
+    "건강검진",
+    "검진표"
+  ],
+  "targets": {
+    "모두": [
+      "전체"
+    ],
+    "40세 이상": [
+      "40세 이상"
+    ],
+    "50세 이상": [
+      "50세 이상"
+    ]
+  },
+  "pages": [
+    {
+      "page": 1,
+      "name": "검진표",
+      "has_name": true,
+      "sections": [
+        {
+          "name": "실시기간",
+          "kind": "text",
+          "required": true,
+          "hint": "\"실시기간\" 칸의 오른쪽에 적힌 값만 적으세요."
+        },
+        {
+          "name": "문의전화",
+          "kind": "text",
+          "required": false,
+          "hint": "\"문의전화\" 칸의 오른쪽에 적힌 값만 적으세요."
+        },
+        {
+          "name": "검진항목·비용",
+          "kind": "table",
+          "required": true,
+          "columns": [
+            "구분",
+            "항목",
+            "대상여부",
+            "비용부담"
+          ],
+          "key": "항목",
+          "target_column": "항목",
+          "rows": 9,
+          "merged": [
+            "구분"
+          ]
+        },
+        {
+          "name": "안내사항",
+          "kind": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "name": "안내면",
+      "has_name": false,
+      "sections": [
+        {
+          "name": "위암 검진",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "대장암 검진",
+          "kind": "steps",
+          "required": false
+        },
+        {
+          "name": "전년도 미수검자 추가신청",
+          "kind": "text",
+          "required": false
+        },
+        {
+          "name": "건강검진 제외신청",
+          "kind": "text",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "private": {
+    "name_before": [
+      "귀하"
+    ],
+    "fields": [
+      "성명",
+      "증번호"
+    ],
+    "areas": [
+      "받는 사람"
+    ],
+    "kinds": [
+      "이름",
+      "주소",
+      "증번호"
+    ]
+  }
+}

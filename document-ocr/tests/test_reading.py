@@ -177,9 +177,24 @@ def test_side_by_side_tables_and_centered_merged_cells():
     assert not entries[3].clear, "위아래 값이 다르면 추측하지 않는다"
 
 
-def test_copied_example_label_means_everyone():
+def test_copied_example_label_is_not_trusted():
+    """실제 표시 대신 "[대상]"이라고 적었으면 누구에게 해당하는지 알 수 없다."""
     entries = parse_answer(FORM, [TEXT], {"sections": [{"name": "글", "texts": ["[대상]", "· 문장"]}]})["글"]
-    assert entries == [Entry("문장")]
+    assert not entries[0].clear
+    assert "[대상]" not in make_prompt(FORM, [TEXT])
+
+
+def test_note_in_brackets_belongs_to_the_sentence_above():
+    lines = ["· 문장입니다.", "(단, 예외 있음)", "· 다음 문장"]
+    entries = parse_answer(FORM, [TEXT], {"sections": [{"name": "글", "texts": lines}]})["글"]
+    assert [e.text for e in entries] == ["문장입니다. (단, 예외 있음)", "다음 문장"]
+
+
+def test_target_lost_on_retry_is_unclear():
+    """처음에는 한 모델이 대상을 읽었는데, 다시 읽을 때 두 모델이 모두 빠뜨린 경우."""
+    def lose(answer):
+        answer["신청장소"]["texts"] = [t for t in answer["신청장소"]["texts"] if not t.startswith("[")]
+    assert "신청장소" in unclear(run(FakeServer(second=lose, again=lose)))
 
 
 def test_lines_in_different_styles():

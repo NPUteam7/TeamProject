@@ -6,10 +6,10 @@
   "can_retry": true,
   "missing": [],
   "document": {
-    "doc_id": "basic-pension-sample",
+    "doc_id": "pension-sample",
     "doc_category": "pension",
     "doc_type": "기초연금 안내문",
-    "doc_year": 2021,
+    "doc_year": 2026,
     "source_type": "captured",
     "source_url": null,
     "items": [
@@ -22,35 +22,83 @@
           "65세 이상"
         ],
         "data": {},
-        "text": "65세 이상 어르신 가운데 소득인정액이 선정기준액 이하인 경우 지급됩니다.",
+        "text": "65세 이상이고 가구의 소득인정액이 선정기준액 이하인 분",
         "status": "ok"
       },
       {
         "id": "p1-02",
         "page": 1,
-        "section": "지급액",
+        "section": "신청 대상",
         "type": "text",
         "applies_to": [
-          "소득하위 70%"
+          "65세 이상"
         ],
         "data": {},
-        "text": "2021년 소득하위 70%: 월 최대 30만원 (단독가구 기준)",
+        "text": "2026년에 65세가 되는 1961년생 어르신부터 신청할 수 있습니다.",
         "status": "ok"
       },
       {
         "id": "p1-03",
         "page": 1,
-        "section": "신청 방법",
+        "section": "선정기준액",
+        "type": "text",
+        "applies_to": [
+          "단독가구"
+        ],
+        "data": {},
+        "text": "월 247만 원 이하",
+        "status": "ok"
+      },
+      {
+        "id": "p1-04",
+        "page": 1,
+        "section": "선정기준액",
+        "type": "text",
+        "applies_to": [
+          "부부가구"
+        ],
+        "data": {},
+        "text": "월 395만 2,000원 이하",
+        "status": "ok"
+      },
+      {
+        "id": "p1-05",
+        "page": 1,
+        "section": "지급액",
+        "type": "text",
+        "applies_to": [
+          "단독가구"
+        ],
+        "data": {},
+        "text": "월 최대 349,700원",
+        "status": "ok"
+      },
+      {
+        "id": "p1-06",
+        "page": 1,
+        "section": "지급액",
+        "type": "text",
+        "applies_to": [
+          "부부가구"
+        ],
+        "data": {},
+        "text": "월 최대 559,520원",
+        "status": "ok"
+      },
+      {
+        "id": "p1-07",
+        "page": 1,
+        "section": "신청 시기",
         "type": "text",
         "applies_to": [
           "전체"
         ],
         "data": {},
-        "text": "방문신청: 주소지 관할 읍, 면사무소 / 주민센터 / 가까운 국민연금 공단지사",
+        "text": "65세 생일이 속한 달의 한 달 전부터 신청할 수 있습니다.",
         "status": "ok"
       },
       {
-        "id": "p1-04",
+        "id": "p1-08",
         "page": 1,
         "section": "신청 방법",
         "type": "text",
@@ -58,11 +106,35 @@
           "전체"
         ],
         "data": {},
-        "text": "온라인: 복지로 (www.bokjiro.go.kr)",
+        "text": "방문: 읍·면·동 행정복지센터 또는 국민연금공단 지사(주소지와 상관없음)",
         "status": "ok"
       },
       {
-        "id": "p1-05",
+        "id": "p1-09",
+        "page": 1,
+        "section": "신청 방법",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "온라인: 복지로(www.bokjiro.go.kr)",
+        "status": "ok"
+      },
+      {
+        "id": "p1-10",
+        "page": 1,
+        "section": "신청 방법",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "직접 방문하기 어려운 분은 국민연금공단 지사에 '찾아뵙는 서비스'를 요청할 수 있습니다.",
+        "status": "ok"
+      },
+      {
+        "id": "p1-11",
         "page": 1,
         "section": "제출 서류",
         "type": "text",
@@ -74,7 +146,7 @@
         "status": "ok"
       },
       {
-        "id": "p1-06",
+        "id": "p1-12",
         "page": 1,
         "section": "제출 서류",
         "type": "text",
@@ -86,7 +158,7 @@
         "status": "ok"
       },
       {
-        "id": "p1-07",
+        "id": "p1-13",
         "page": 1,
         "section": "제출 서류",
         "type": "text",
@@ -98,7 +170,7 @@
         "status": "ok"
       },
       {
-        "id": "p1-08",
+        "id": "p1-14",
         "page": 1,
         "section": "제출 서류",
         "type": "text",
@@ -106,11 +178,11 @@
           "해당자"
         ],
         "data": {},
-        "text": "전/월세 계약서 (해당자에 한함)",
+        "text": "전/월세 계약서",
         "status": "ok"
       },
       {
-        "id": "p1-09",
+        "id": "p1-15",
         "page": 1,
         "section": "문의처",
         "type": "text",
@@ -118,7 +190,19 @@
           "전체"
         ],
         "data": {},
-        "text": "자세한 신청방법은 보건복지부(129) 또는 국민연금공단(1355)로 문의 바랍니다.",
+        "text": "보건복지상담센터: 129",
+        "status": "ok"
+      },
+      {
+        "id": "p1-16",
+        "page": 1,
+        "section": "문의처",
+        "type": "text",
+        "applies_to": [
+          "전체"
+        ],
+        "data": {},
+        "text": "국민연금공단 고객센터: 1355",
         "status": "ok"
       }
     ]

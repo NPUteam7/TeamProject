@@ -1,6 +1,6 @@
 """시연용 견본을 실제 서버로 읽고 정답과 비교한다.
 
-실행: .venv\\Scripts\\python evaluate.py [normal|tilt]
+실행: .venv\\Scripts\\python evaluate.py [license|pension|health_checkup] [normal|tilt]
 """
 
 import json
@@ -53,11 +53,13 @@ def score(document: dict, answer: dict) -> dict:
 
 
 def main():
-    kind = sys.argv[1] if len(sys.argv) > 1 else "normal"
-    answer = json.loads((ROOT / "samples/answers/license.json").read_text(encoding="utf-8"))
+    category = sys.argv[1] if len(sys.argv) > 1 else "license"
+    kind = sys.argv[2] if len(sys.argv) > 2 else "normal"
+    photos = sorted((ROOT / "samples" / category).glob(f"{kind}[12].jpg"))
+    answer = json.loads((ROOT / f"samples/answers/{category}.json").read_text(encoding="utf-8"))
     started = time.time()
     try:
-        result = recognize([ROOT / f"samples/license/{kind}{n}.jpg" for n in (1, 2)])
+        result = recognize(photos)
     except ServerError as error:
         sys.exit(f"실패: {error}")
     print(f"상태: {result.status} / 이유: {result.retake_reason} / 걸린 시간: {time.time() - started:.1f}초")
@@ -69,7 +71,7 @@ def main():
         text = json.dumps(document, ensure_ascii=False)
         print("남은 개인정보:", [k for k, v in answer["private"].items() if v in text])
         (ROOT / "output").mkdir(exist_ok=True)
-        (ROOT / "output" / f"license-{kind}.json").write_text(
+        (ROOT / "output" / f"{category}-{kind}.json").write_text(
             result.model_dump_json(indent=2), encoding="utf-8")
 
 

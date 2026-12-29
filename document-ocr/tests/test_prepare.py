@@ -92,3 +92,14 @@ def test_retake_result_without_server():
     result = recognize([ROOT / "samples/license/dark1.jpg"], 1, ask=never)
     assert (result.status, result.retake_reason, result.retake_page) == ("retake", "dark", 1)
     assert (result.retake_count, result.can_retry, result.document) == (1, True, None)
+
+
+@pytest.mark.parametrize("kind", ["normal", "tilt"])
+def test_checkup_name_and_number_are_hidden(kind):
+    """건강검진표의 받는 사람, 성명, 증번호가 가린 사진에서 읽히지 않는다."""
+    private = json.loads((ROOT / "samples/answers/health_checkup.json").read_text(encoding="utf-8"))["private"]
+    ready = prepare([load_photo(ROOT / f"samples/health_checkup/{kind}1.jpg")])
+    assert ready.reason is None and ready.form["doc_category"] == "health_checkup"
+    text = compact("".join(l.text for l in local_ocr.read_lines(ready.images[0])))
+    assert not [name for name, value in private.items() if compact(value) in text]
+    assert "2026년12월31일까지" in text and "1577-1000" in text
