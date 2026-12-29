@@ -1,4 +1,6 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from app.services.npu import generate_answer
@@ -7,8 +9,30 @@ from app.routers.summary import router as summary_router
 from app.routers.rag import router as rag_router
 from app.routers.session import router as session_router
 from app.routers import official_document
+from app.services.question import stt
+from app.services.rag import load_index
+
+
+# 첫 질문이 느려지지 않게 서버를 켤 때 미리 준비한다
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+
+    try:
+        load_index()
+
+    except Exception as e:
+        print(
+            "공식 자료를 불러오지 못했습니다. "
+            f"b_official/data를 확인하세요. ({type(e).__name__})"
+        )
+
+    stt.load()
+
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title="다정이, 말벗 API",
     description="어르신을 위한 NPU 기반 RAG 문서 안내 서비스",
     version="0.1.0"

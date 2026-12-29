@@ -1,5 +1,6 @@
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 
 from app.schemas.document import Document
 from app.schemas.session import SessionResponse
@@ -8,8 +9,13 @@ from app.schemas.session import (
     LicenseRequest,
     LicenseSummaryResponse
 )
-from app.schemas.chat import ChatRequest, ChatResponse
+from app.schemas.chat import (
+    ChatRequest,
+    ChatResponse,
+    QuestionResponse
+)
 from app.services.chat import answer_question
+from app.services.question import answer_recording
 from app.schemas.photos import PhotosRequest, PhotosResponse
 from app.services.photos import process_photos
 
@@ -243,7 +249,47 @@ def get_summary(session_id: str):
             detail="아직 생성된 요약이 없습니다."
         )
 
-# 촬영 문서 기반 질의응답
+# 음성 질문. 녹음 파일을 본문에 그대로 담아 보낸다
+@router.post(
+    "/{session_id}/question",
+    response_model=QuestionResponse
+)
+async def ask_by_voice(
+    session_id: str,
+    request: Request
+):
+
+    audio = await request.body()
+
+    try:
+        return await run_in_threadpool(
+            answer_recording,
+            session_id,
+            audio
+        )
+
+    except KeyError:
+        raise HTTPException(
+            status_code=404,
+            detail="세션을 찾을 수 없습니다."
+        )
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
+
+    except Exception as e:
+        print(f"Question error: {type(e).__name__}")
+
+        raise HTTPException(
+            status_code=502,
+            detail="답변 생성에 실패했습니다. 다시 시도해 주세요."
+        )
+
+
+# 글자 질문. 음성 없이 답변만 시험할 때 사용한다
 @router.post(
     "/{session_id}/chat",
     response_model=ChatResponse

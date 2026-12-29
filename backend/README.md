@@ -1,0 +1,40 @@
+# 합친 서버 실행하기
+
+A(문서 인식, 음성 인식), B(공식 자료 검색), C(요약, 답변)를 서버 하나로 실행한다. Python 3.12.16이 필요하다.
+
+## 1. 준비 (처음 한 번)
+
+1. B의 데이터 ZIP(`Gate3D_C_compact88_RC1_DATA_INTERNAL.zip`)을 **저장소 맨 위 폴더**에 푼다. `b_official/data`가 생기면 된다. 이 데이터는 GitHub에 올리지 않는다.
+2. `backend/.env.example`을 `backend/.env`로 복사하고 `NPU_API_KEY`를 적는다. DB 항목은 쓰지 않는다.
+3. `backend` 폴더에서 설치한다.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r ..\document-ocr\requirements.txt "httpx>=0.27,<1" "lxml>=5,<7" "pymupdf>=1.25,<2" "qdrant-client>=1.13,<2"
+```
+
+## 2. 실행
+
+```powershell
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+처음 켤 때는 음성 모델을 내려받느라 30초쯤 더 걸린다.
+
+## 3. 화면이 부르는 주소
+
+| 순서 | 주소 | 보내는 것 | 받는 것 |
+|---|---|---|---|
+| 1 | `POST /session` | 없음 | `session_id` |
+| 2 | `POST /session/{id}/photos` | `{"photos": [data URL, ...]}` 지금까지 찍은 사진 전부 | `status`: `add`(뒷면도 찍기), `retake`(다시 찍기), `complete`(요약 완료) |
+| 3 | `POST /session/{id}/question` | 녹음 파일 그대로 (`audio/webm`) | 들은 질문, 화면용 글, 음성용 글, 출처 |
+| 4 | `DELETE /session/{id}` | 없음 | 저장된 문서와 대화 삭제 |
+
+## 4. 시험
+
+```powershell
+.venv\Scripts\python -m pytest tests
+.venv\Scripts\python evaluate_answers.py pension evaluation\pension-result.md
+```
+
+첫 번째는 모델 없이 돌아간다. 두 번째는 실제 모델에 질문 20개를 묻고 채점한다. 검색이나 답변을 고치면 두 번째도 다시 돌려 결과를 비교한다.
