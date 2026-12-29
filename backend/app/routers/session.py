@@ -10,6 +10,8 @@ from app.schemas.session import (
 )
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.chat import answer_question
+from app.schemas.photos import PhotosRequest, PhotosResponse
+from app.services.photos import process_photos
 
 
 router = APIRouter(
@@ -82,6 +84,43 @@ def save_document(
         raise HTTPException(
             status_code=400,
             detail=str(e)
+        )
+
+
+# 촬영한 사진 인식 및 요약
+@router.post(
+    "/{session_id}/photos",
+    response_model=PhotosResponse
+)
+def send_photos(
+    session_id: str,
+    request: PhotosRequest
+):
+
+    try:
+        return process_photos(
+            session_id,
+            request.photos
+        )
+
+    except KeyError:
+        raise HTTPException(
+            status_code=404,
+            detail="세션을 찾을 수 없습니다."
+        )
+
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="사진을 열 수 없습니다. 다시 찍어 주세요."
+        )
+
+    except Exception as e:
+        print(f"Photos error: {type(e).__name__}")
+
+        raise HTTPException(
+            status_code=502,
+            detail="문서를 읽지 못했습니다. 다시 시도해 주세요."
         )
 
 

@@ -25,6 +25,9 @@ class SessionData(BaseModel):
     license_type: str | None = None
     summary: SummaryResponse | None = None
 
+    # 같은 문서를 다시 찍은 횟수
+    retake_count: int = 0
+
     history: list[ChatMessage] = Field(
         default_factory=list
     )

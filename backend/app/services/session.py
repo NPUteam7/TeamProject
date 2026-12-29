@@ -52,6 +52,7 @@ def reset_session(session_id: str) -> SessionData:
     session.document = None
     session.license_type = None
     session.summary = None
+    session.retake_count = 0
     session.history.clear()
 
     session.updated_at = current_time()
