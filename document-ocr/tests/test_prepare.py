@@ -30,27 +30,34 @@ def test_nothing_private_leaves_the_laptop(kind, capfd, caplog, tmp_path, monkey
     caplog.set_level(logging.DEBUG)
 
     def misread(answer):
-        answer["수수료"]["entries"][0]["text"] = "18,000원"
+        answer["수수료"]["texts"][0] = "18,000원"
 
     server, sent = FakeServer(first=misread, again=lambda answer: None), []
 
-    def ask(model, image, prompt):
+    def ask(model, image, prompt, schema):
         if not any(image is old for old in sent):
             sent.append(image)
-        return server(model, image, prompt)
+        answer = server(model, image, prompt, schema)
+        if [s["name"] for s in answer["sections"]] == ["운전면허시험장"]:
+            table = answer["sections"][0]       # 오른쪽 조각은 사진의 오른쪽 여백까지 들어가 더 넓다
+            table["rows"] = table["rows"][:14] if image.width < 1450 else table["rows"][14:]
+            if table["rows"][0][1] == "〃":
+                table["rows"][0][1] = "1577-1120"
+        return answer
 
     result = recognize([ROOT / f"samples/license/{kind}{n}.jpg" for n in (1, 2)], ask=ask)
     assert result.status == "ok"
-    assert len(sent) == 3, "두 면과 다시 읽을 구역"
-    assert sent[2].height < sent[0].height * 0.5, "구역만 잘라 보낸다"
+    assert len(sent) == 5, "두 면, 좌우 표 조각, 다시 읽을 구역"
+    again = sent.pop()
+    assert again.height < max(i.height for i in sent) * 0.5, "구역만 잘라 보낸다"
 
-    texts = [compact("".join(l.text for l in local_ocr.read_lines(image))) for image in sent]
+    texts = [compact("".join(l.text for l in local_ocr.read_lines(image))) for image in [*sent, again]]
     outside = "".join(texts) + compact("".join(capfd.readouterr()) + caplog.text + result.model_dump_json())
     for value in PRIVATE + ["홍길동", "가나구", "다라로", "0000-1234"]:
         assert value not in outside
-    assert "2023년" in texts[0] and "13,000원" in texts[0]
-    assert "053-320-2400" in texts[1], "공공 전화는 남긴다"
-    assert "13,000원" in texts[2], "수수료 구역이 잘린 사진에 있다"
+    assert any("2023년" in t and "13,000원" in t for t in texts[:4])
+    assert any("053-320-2400" in t for t in texts[:4]), "공공 전화는 남긴다"
+    assert "13,000원" in texts[4], "수수료 구역이 잘린 사진에 있다"
     assert not list(tmp_path.iterdir()), "파일을 남기지 않는다"
 
 

@@ -13,7 +13,7 @@ from PIL import Image
 
 READER = "furiosa-ai/Qwen3-VL-32B-Instruct"
 CHECKER = "furiosa-ai/EXAONE-4.5-33B-FP8"
-TIMEOUT = 120
+TIMEOUT = 60
 MAX_TOKENS = 8192
 
 
@@ -47,12 +47,28 @@ def _image_url(image: Image.Image) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
+def _close(text: str) -> str:
+    """끝에 빠진 닫는 괄호만 채운다. 글자 중간에서 끊긴 답은 고치지 않는다."""
+    stack = []
+    for mark in re.findall(r'"(?:[^"\\]|\\.)*"|[\[\]{}"]', text, re.S):
+        if mark == '"':
+            return text
+        if mark in "[{":
+            stack.append("]" if mark == "[" else "}")
+        elif mark in "]}":
+            if not stack or stack.pop() != mark:
+                return text
+            if not stack:
+                return text
+    return text + "".join(reversed(stack))
+
+
 def parse_json(text: str) -> dict:
     """설명이나 코드 표시가 섞여 있어도 JSON 부분만 꺼낸다."""
     text = re.sub(r"(?s)^.*</think>|<thought>.*?</thought>", "", text)
-    start, end = text.find("{"), text.rfind("}")
     try:
-        value = json.loads(text[start:end + 1])
+        # 답 끝에 괄호가 더 붙거나 빠지는 경우가 있어, 빠진 것은 채우고 첫 JSON만 읽는다.
+        value, _ = json.JSONDecoder().raw_decode(_close(text[text.index("{"):]))
     except ValueError:
         raise ServerError("모델의 답이 JSON 형식이 아닙니다") from None
     if not isinstance(value, dict):
@@ -60,13 +76,15 @@ def parse_json(text: str) -> dict:
     return value
 
 
-def ask(model: str, image: Image.Image, prompt: str) -> dict:
+def ask(model: str, image: Image.Image, prompt: str, schema: dict) -> dict:
     url, key = settings()
     body = {
         "model": model, "temperature": 0, "max_tokens": MAX_TOKENS,
         "messages": [{"role": "user", "content": [
             {"type": "image_url", "image_url": {"url": _image_url(image)}},
             {"type": "text", "text": prompt}]}],
+        "response_format": {"type": "json_schema",
+                            "json_schema": {"name": "page", "strict": True, "schema": schema}},
     }
     if model == CHECKER:
         body["chat_template_kwargs"] = {"enable_thinking": False}

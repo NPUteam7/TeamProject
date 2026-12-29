@@ -22,11 +22,15 @@ def perfect():
             section["_phone"] = row[1]
             rows.append([row[0], "〃" if row[1] == previous else row[1], row[2]])
             continue
-        entry = {"target": target_label(item) or "모두"}
-        entry |= {"steps": list(item["data"].values())} if item["data"] else {"text": item["text"]}
-        section.setdefault("entries", []).append(entry)
+        label = target_label(item) or "모두"
+        lines = section.setdefault("texts", [])
+        if label != section.get("_label", "모두"):
+            lines.append(f"[{label}]")
+        section["_label"] = label
+        lines.append("· " + (" → ".join(item["data"].values()) if item["data"] else item["text"]))
     for section in sections.values():
         section.pop("_phone", None)
+        section.pop("_label", None)
     return sections
 
 
@@ -38,7 +42,7 @@ class FakeServer:
         self.again = again
         self.calls = []
 
-    def __call__(self, model, image, prompt):
+    def __call__(self, model, image, prompt, schema):
         names = [n for n in perfect() if f'"name": "{n}"' in prompt]
         self.calls.append((model, names))
         answer = copy.deepcopy(perfect())
