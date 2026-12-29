@@ -1,0 +1,44 @@
+import type { DeviceLocation } from '../types/devices'
+
+// 장치, 시간, 감도 설정입니다. 값만 바꾸면 전체 서비스에 적용됩니다.
+
+// ── 장치를 연결한 곳 ────────────────────────────────
+// 'laptop': 화면이 켜진 이 노트북, 'backend': 백엔드 쪽 기기
+
+/** 웹캠 */
+export const CAMERA_LOCATION: DeviceLocation = 'laptop'
+
+/** 마이크 */
+export const MICROPHONE_LOCATION: DeviceLocation = 'laptop'
+
+/** 스피커 */
+export const SPEAKER_LOCATION: DeviceLocation = 'laptop'
+
+/**
+ * 웹캠을 'laptop'으로 쓸 때 제외할 카메라 이름입니다. 이 단어가 들어간 카메라는 사용하지 않습니다.
+ * 'Camera Sensor'는 현재 노트북의 내장 카메라 이름입니다.
+ */
+export const EXCLUDED_CAMERA_NAMES = ['Camera Sensor', 'AVStream', 'Integrated', 'Built-in', 'Virtual']
+
+// ── 시간과 감도 ──────────────────────────────────
+
+/** 사용자 입력이 없을 때 초기 화면으로 돌아가는 시간(초) */
+export const IDLE_TIMEOUT_SECONDS = 60
+
+/** 녹음 중 말소리가 없을 때 초기 화면으로 돌아가는 시간(초) */
+export const SILENCE_TIMEOUT_SECONDS = 60
+
+/** 문서 분석과 답변 생성을 기다리는 최대 시간(초) */
+export const PROCESSING_TIMEOUT_SECONDS = 60
+
+/** 버튼이 연달아 눌리는 것을 막는 간격(밀리초) */
+export const BUTTON_COOLDOWN_MS = 500
+
+/** 음성 속도. 1이 보통 속도이며 작을수록 느립니다. */
+export const SPEECH_RATE = 0.85
+
+/** 말소리로 판단하는 소리 크기(0~1). 주변이 시끄러우면 값을 올려 주세요. */
+export const VOICE_VOLUME_THRESHOLD = 0.02
+
+/** 소리가 대략 이 시간(밀리초) 이상 이어져야 말소리로 판단합니다. */
+export const MIN_VOICE_DURATION_MS = 300
