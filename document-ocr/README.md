@@ -28,6 +28,8 @@ uv python install 3.12.16
 | rapidocr | 3.10.1 | `==3.10.1` | 글자 인식 |
 | pillow | 12.3.0 | `>=11,<13` | 사진 열기와 편집 |
 | pydantic | 2.14.4 | `>=2,<3` | JSON 형식 검사 |
+| faster-whisper | 1.2.1 | `==1.2.1` | 음성을 글자로 바꾸기 |
+| av | 18.1.1 | `==18.1.1` | 음성 파일 열기. 19는 faster-whisper와 맞지 않음 |
 | pytest | 9.2.0 | `>=8,<10` | 시험 |
 
 - 버전을 바꿀 때는 팀에 먼저 알리고, 전체 시험을 통과한 뒤 `requirements.txt`와 이 표를 함께 고친다.
@@ -52,6 +54,17 @@ else:
 
 서버를 쓸 수 없으면 `ocr.vlm_client.ServerError`가 난다. 추측한 결과를 만들지 않는다.
 견본으로 채점하려면 `.venv\Scripts\python evaluate.py [license|pension|health_checkup] normal`을 실행한다. 글자가 5도 넘게 기울어진 사진(`tilt`)은 읽지 않고 다시 찍게 한다.
+
+## 음성 질문을 글자로 바꾸기
+
+```python
+from stt import load, transcribe
+
+load()                      # 서버를 켤 때 한 번. 처음에는 모델을 내려받는다
+질문 = transcribe(audio)    # 브라우저가 녹음한 파일(webm)의 bytes. 말소리가 없으면 ""
+```
+
+열 수 없는 파일이면 `ValueError`가 난다. 노트북에서만 처리하고 소리는 저장하지 않는다. **실제 사람 목소리로는 아직 시험하지 않았다.**
 
 ## JSON 사용 방법
 
