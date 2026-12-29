@@ -3,7 +3,7 @@
 안내문 사진에서 개인정보를 가리고 내용을 읽어 JSON으로 만든다.
 대상은 운전면허 적성검사, 기초연금, 건강검진 안내문이다.
 
-지금은 JSON 형식과 검사 코드, 운전면허 시연용 견본까지 있다. 사진 인식은 아직 만들지 않았다.
+지금은 사진 상태 검사, 개인정보 가리기, JSON 형식 검사까지 된다. 서버 모델로 내용을 읽는 부분은 아직 만들지 않았다.
 
 ## 실행 (Windows, Python 3.12)
 
@@ -13,6 +13,8 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pytest
 ```
+
+처음 실행할 때 노트북 OCR 모델을 내려받으므로 인터넷 연결이 필요하다. 전체 시험은 약 1분 걸린다.
 
 ## JSON 사용 방법
 
