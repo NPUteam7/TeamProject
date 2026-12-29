@@ -41,7 +41,7 @@ def center(item):
 
 def test_masks_only_private_parts():
     lines = front()
-    (first, second), changed, names = mask_pages([(paper(), lines), (paper(), BACK)], FORM)
+    (first, second), _, changed, names = mask_pages([(paper(), lines), (paper(), BACK)], FORM)
     assert names == {"홍길동"}
     assert changed == [True, False]
     for private in lines[:4]:
@@ -59,7 +59,7 @@ def test_masks_only_private_parts():
 def test_name_in_separate_box():
     lines = [l for l in front() if "적성검사기간" not in l.text]
     lines += [line("2023년은", 100, 320), line("홍길동", 200, 320), line("님의 적성검사기간 입니다.", 275, 320)]
-    (first, _), _, names = mask_pages([(paper(), lines), (paper(), BACK)], FORM)
+    (first, _), _, _, names = mask_pages([(paper(), lines), (paper(), BACK)], FORM)
     assert names == {"홍길동"}
     assert is_black(first, 230, 330)
     assert not is_black(first, 120, 330)
@@ -76,7 +76,7 @@ def test_stops_when_name_is_not_found(missing):
 def test_same_name_elsewhere_and_numbers_are_masked():
     extra = [line("홍길동 님 안내", 60, 500), line("연락처 010-1234-5678", 60, 540),
              line("900101-1234567", 60, 580), line("계좌 123-456-789012", 60, 620)]
-    (_, second), _, _ = mask_pages([(paper(), front()), (paper(), BACK + extra)], FORM)
+    (_, second), _, _, _ = mask_pages([(paper(), front()), (paper(), BACK + extra)], FORM)
     assert is_black(second, 80, 510)
     assert is_black(second, 200, 550)
     assert is_black(second, 100, 590)

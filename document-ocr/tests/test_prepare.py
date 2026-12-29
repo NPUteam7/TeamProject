@@ -10,7 +10,9 @@ import ocr.local_ocr as local_ocr
 from ocr.classify import compact
 from ocr.image_input import load_photo
 from ocr.masking import OcrLine
+from ocr.pipeline import recognize
 from ocr.prepare import prepare
+from tests.fake_server import FakeServer
 
 ROOT = Path(__file__).parents[1]
 ANSWER = json.loads((ROOT / "samples/answers/license.json").read_text(encoding="utf-8"))
@@ -21,20 +23,34 @@ def photo(name):
     return load_photo(ROOT / f"samples/license/{name}.jpg")
 
 
-@pytest.mark.parametrize("names", [("normal1", "normal2"), ("tilt1", "tilt2")])
-def test_private_values_are_gone(names, capfd, caplog, tmp_path, monkeypatch):
+@pytest.mark.parametrize("kind", ["normal", "tilt"])
+def test_nothing_private_leaves_the_laptop(kind, capfd, caplog, tmp_path, monkeypatch):
+    """서버로 보내는 모든 사진을 다시 읽어, 가짜 이름과 주소가 없는지 본다."""
     monkeypatch.chdir(tmp_path)
     caplog.set_level(logging.DEBUG)
-    result = prepare([photo(n) for n in names])
-    assert result.reason is None
-    assert result.form["doc_category"] == "license"
-    texts = [compact("".join(l.text for l in local_ocr.read_lines(i))) for i in result.images]
-    logs = compact("".join(capfd.readouterr()) + caplog.text)
+
+    def misread(answer):
+        answer["수수료"]["entries"][0]["text"] = "18,000원"
+
+    server, sent = FakeServer(first=misread, again=lambda answer: None), []
+
+    def ask(model, image, prompt):
+        if not any(image is old for old in sent):
+            sent.append(image)
+        return server(model, image, prompt)
+
+    result = recognize([ROOT / f"samples/license/{kind}{n}.jpg" for n in (1, 2)], ask=ask)
+    assert result.status == "ok"
+    assert len(sent) == 3, "두 면과 다시 읽을 구역"
+    assert sent[2].height < sent[0].height * 0.5, "구역만 잘라 보낸다"
+
+    texts = [compact("".join(l.text for l in local_ocr.read_lines(image))) for image in sent]
+    outside = "".join(texts) + compact("".join(capfd.readouterr()) + caplog.text + result.model_dump_json())
     for value in PRIVATE + ["홍길동", "가나구", "다라로", "0000-1234"]:
-        assert value not in texts[0] + texts[1]
-        assert value not in logs
+        assert value not in outside
     assert "2023년" in texts[0] and "13,000원" in texts[0]
     assert "053-320-2400" in texts[1], "공공 전화는 남긴다"
+    assert "13,000원" in texts[2], "수수료 구역이 잘린 사진에 있다"
     assert not list(tmp_path.iterdir()), "파일을 남기지 않는다"
 
 
@@ -60,3 +76,12 @@ def test_leak_after_masking_stops():
              box("2023년은 홍길동 님의 적성검사기간 입니다.", 500)]
     result = prepare([photo("normal1")], lambda _: lines)
     assert (result.reason, result.images) == ("name_not_found", ())
+
+
+def test_retake_result_without_server():
+    def never(*_):
+        raise AssertionError("나쁜 사진은 서버로 보내지 않는다")
+
+    result = recognize([ROOT / "samples/license/dark1.jpg"], 1, ask=never)
+    assert (result.status, result.retake_reason, result.retake_page) == ("retake", "dark", 1)
+    assert (result.retake_count, result.can_retry, result.document) == (1, True, None)

@@ -157,7 +157,7 @@ def _numbers(lines):
 
 
 def mask_pages(pages, form):
-    """pages: (사진, OcrLine 목록)의 목록. 가린 사진, 면마다 가린 곳이 있는지, 찾은 이름을 돌려준다.
+    """pages: (사진, OcrLine 목록)의 목록. 가린 사진, 그 사진의 글자 줄, 면마다 가린 곳이 있는지, 찾은 이름을 돌려준다.
 
     찾은 이름은 가린 뒤 검사에만 쓰고 저장하지 않는다.
     """
@@ -180,7 +180,7 @@ def mask_pages(pages, form):
             draw.rectangle(box, fill="black")
         results.append(masked)
         changed.append(bool(boxes))
-    return results, changed, names
+    return results, [lines for _, lines in pages], changed, names
 
 
 def leaks(lines, names) -> bool:

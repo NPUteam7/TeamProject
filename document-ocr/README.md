@@ -3,7 +3,7 @@
 안내문 사진에서 개인정보를 가리고 내용을 읽어 JSON으로 만든다.
 대상은 운전면허 적성검사, 기초연금, 건강검진 안내문이다.
 
-지금은 사진 상태 검사, 개인정보 가리기, JSON 형식 검사까지 된다. 서버 모델로 내용을 읽는 부분은 아직 만들지 않았다.
+운전면허 안내문을 처리하는 코드는 모두 연결했다. **실제 서버 모델로는 아직 시험하지 않았다.** 기초연금과 건강검진은 아직 지원하지 않는다.
 
 ## 실행 (Windows, Python 3.12)
 
@@ -15,6 +15,23 @@ py -3.12 -m venv .venv
 ```
 
 처음 실행할 때 노트북 OCR 모델을 내려받으므로 인터넷 연결이 필요하다. 전체 시험은 약 1분 걸린다.
+
+## 사진 읽기
+
+`.env.example`을 `.env`로 복사하고 `NPU_API_KEY`를 넣는다. `.env`는 저장소에 올라가지 않는다.
+
+```python
+from ocr.pipeline import recognize
+
+result = recognize(["앞면.jpg", "뒷면.jpg"], retake_count=0)
+if result.document:
+    보낼_내용 = result.document.model_dump()   # C의 /document 형식
+else:
+    print(result.retake_reason, result.can_retry)   # 다시 찍기 안내
+```
+
+서버를 쓸 수 없으면 `ocr.vlm_client.ServerError`가 난다. 추측한 결과를 만들지 않는다.
+견본으로 채점하려면 `.venv\Scripts\python evaluate.py`를 실행한다.
 
 ## JSON 사용 방법
 
