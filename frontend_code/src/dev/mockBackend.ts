@@ -3,7 +3,8 @@ import type { CameraConnection, RecordingConnection, SpeechConnection } from '..
 import { createTestCameraFrame, testAddGuide, testAnswer, testLongSummary, testRetakeGuide, testSummary } from './testData'
 
 // 개발 서버에서만 사용하는 가짜 백엔드입니다. 사진과 음성을 실제로 분석하지 않습니다.
-// 주소 뒤에 ?scenario=이름 을 붙여 상황을 고를 수 있습니다.
+// 주소 뒤에 ?scenario=이름 을 붙이면 실제 백엔드 대신 사용합니다.
+// normal: 바로 요약,
 // retake: 재촬영, add: 추가 촬영, long: 긴 요약, error: 분석 실패,
 // answer-error: 답변 실패, timeout: 응답 없음,
 // camera-error: 웹캠 연결 실패, camera-disconnect: 5초 뒤 웹캠 끊김, capture-error: 촬영 실패

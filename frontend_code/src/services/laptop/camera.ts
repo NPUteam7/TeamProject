@@ -43,7 +43,7 @@ export async function connectCamera({ onFrame, onDisconnect, signal }: CameraCon
   signal.throwIfAborted()
   // 글자를 읽을 수 있도록 가능한 한 높은 해상도를 요청합니다.
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { deviceId: { exact: webcamId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+    video: { deviceId: { exact: webcamId }, width: { ideal: 3840 }, height: { ideal: 2160 } },
   })
   const video = document.createElement('video')
   let previewTimer: number | undefined

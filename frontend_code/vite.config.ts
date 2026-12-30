@@ -12,6 +12,14 @@ export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
 
+  // 화면이 /api로 보낸 요청을 백엔드 서버로 전달합니다.
+  const proxy = {
+    '/api': {
+      target: process.env.BACKEND_URL || 'http://127.0.0.1:8000',
+      rewrite: (url: string) => url.replace(/^\/api/, ''),
+    },
+  }
+
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
     build: {
@@ -40,12 +48,14 @@ react(),
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
+      proxy,
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
         ignored: ['**/.figma/**'],
       },
     },
     preview: {
+      proxy,
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
     },

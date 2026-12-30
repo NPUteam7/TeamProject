@@ -10,6 +10,7 @@ export const captureGuides: Record<CaptureMode, string> = {
 /** 화면과 음성에 함께 사용하는 안내 문구 */
 export const messages = {
   analyzing: '문서를 읽고 있어요. 잠시만 기다려 주세요.',
+  analyzingAll: '문서를 꼼꼼히 읽고 있어요. 1분에서 2분쯤 걸려요. 잠시만 기다려 주세요.',
   answering: '답변을 준비하고 있어요. 잠시만 기다려 주세요.',
   cameraFailed: '카메라를 열 수 없어요. 웹캠이 연결되어 있는지 확인한 뒤 촬영하기 버튼을 다시 눌러 주세요.',
   captureFailed: '사진을 찍지 못했어요. 촬영하기 버튼을 다시 눌러 주세요.',

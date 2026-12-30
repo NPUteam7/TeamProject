@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { isButtonEnabled } from '../config/buttons'
 import { captureGuides, messages } from '../config/messages'
 import { BUTTON_COOLDOWN_MS } from '../config/settings'
-import { analyzeDocument, answerQuestion, BackendNotConnectedError } from '../services/backend'
+import { analyzeDocument, answerQuestion, BackendGuideError, BackendNotConnectedError, endSession } from '../services/backend'
 import { cameraDevice } from '../services/devices'
 import type { Explanation } from '../types/backend'
 import type { ButtonNumber, CaptureMode, Screen, ServiceView } from '../types/service'
@@ -43,6 +43,7 @@ export function useDajeongService() {
   /** 모든 기능과 데이터를 지우고 초기 화면으로 돌아갑니다. */
   function resetToHome() {
     backend.cancel()
+    endSession()
     camera.stop()
     recorder.cancel()
     speech.stop()
@@ -93,6 +94,8 @@ export function useDajeongService() {
   /** 사진을 분석한 뒤 결과에 따라 요약, 재촬영, 추가 촬영으로 이동합니다. */
   async function analyzePhotos(documentPhotos: string[]) {
     const lastIndex = documentPhotos.length - 1
+    // 앞면만 찍었을 때는 바로 끝나고, 모두 찍은 뒤에 오래 걸립니다.
+    if (lastIndex > 0) announce(messages.analyzingAll)
     const response = await backend.run(signal => analyzeDocument(documentPhotos, signal))
     if (response.status === 'cancelled') return
     if (response.status === 'failed') {
@@ -194,5 +197,6 @@ export function useDajeongService() {
 }
 
 function getErrorMessage(error: unknown, defaultMessage: string) {
-  return error instanceof BackendNotConnectedError ? messages.notConnected : defaultMessage
+  if (error instanceof BackendNotConnectedError) return messages.notConnected
+  return error instanceof BackendGuideError ? error.message : defaultMessage
 }

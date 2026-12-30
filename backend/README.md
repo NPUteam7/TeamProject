@@ -1,6 +1,6 @@
-# 합친 서버 실행하기
+# 다정이 실행하기
 
-A(문서 인식, 음성 인식), B(공식 자료 검색), C(요약, 답변)를 서버 하나로 실행한다. Python 3.12.16이 필요하다.
+A(문서 인식, 음성 인식), B(공식 자료 검색), C(요약, 답변)를 서버 하나로 실행하고, D의 화면을 연결한다. Python 3.12.16과 Node.js 22 이상이 필요하다.
 
 ## 1. 준비 (처음 한 번)
 
@@ -13,13 +13,25 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt -r ..\document-ocr\requirements.txt "httpx>=0.27,<1" "lxml>=5,<7" "pymupdf>=1.25,<2" "qdrant-client>=1.13,<2"
 ```
 
+4. `frontend_code` 폴더에서 `npm ci`를 실행한다.
+
 ## 2. 실행
 
+창을 두 개 열어 서버와 화면을 각각 켠다.
+
 ```powershell
+# 서버 (backend 폴더에서)
 .venv\Scripts\python -m uvicorn app.main:app --port 8000
+
+# 화면 (frontend_code 폴더에서)
+npm run dev -- --host 127.0.0.1
 ```
 
-처음 켤 때는 음성 모델을 내려받느라 30초쯤 더 걸린다.
+크롬에서 `http://localhost:8443`을 열고 카메라와 마이크를 허용한다. 화면이 `/api`로 보낸 요청은 서버로 전달된다. 키보드 1, 2, 3이 촬영하기, 질문하기, 다시 듣기 버튼이다.
+
+- 서버를 처음 켤 때는 음성 모델을 내려받느라 30초쯤 더 걸린다.
+- 서버 없이 화면만 보려면 `http://localhost:8443/?scenario=normal`을 연다. 가짜 데이터를 쓴다.
+- 카메라가 두 대면 `frontend_code/src/config/settings.ts`의 `EXCLUDED_CAMERA_NAMES`에 쓰지 않을 카메라 이름을 적는다.
 
 ## 3. 화면이 부르는 주소
 
@@ -28,7 +40,7 @@ py -3.12 -m venv .venv
 | 1 | `POST /session` | 없음 | `session_id` |
 | 2 | `POST /session/{id}/photos` | `{"photos": [data URL, ...]}` 지금까지 찍은 사진 전부 | `status`: `add`(뒷면도 찍기), `retake`(다시 찍기), `complete`(요약 완료) |
 | 3 | `POST /session/{id}/question` | 녹음 파일 그대로 (`audio/webm`) | 들은 질문, 화면용 글, 음성용 글, 출처 |
-| 4 | `DELETE /session/{id}` | 없음 | 저장된 문서와 대화 삭제 |
+| 4 | `DELETE /session/{id}` | 없음 | 저장된 문서와 대화 삭제. 처음 화면으로 돌아가거나 창을 닫으면 부른다 |
 
 ## 4. 시험
 
