@@ -41,9 +41,9 @@ function createImage(video: HTMLVideoElement, width: number, quality: number) {
 export async function connectCamera({ onFrame, onDisconnect, signal }: CameraConnection) {
   const webcamId = await findWebcamId()
   signal.throwIfAborted()
-  // 글자를 읽을 수 있도록 가능한 한 높은 해상도를 요청합니다.
+  // 휴대폰 연결 앱(Iriun)이 실제로 보내는 크기입니다. 더 크게 요청하면 화면을 늘려서 줄 뿐이고 느려집니다.
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { deviceId: { exact: webcamId }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+    video: { deviceId: { exact: webcamId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
   })
   const video = document.createElement('video')
   let previewTimer: number | undefined
