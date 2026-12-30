@@ -16,9 +16,10 @@ export const SPEAKER_LOCATION: DeviceLocation = 'laptop'
 
 /**
  * 웹캠을 'laptop'으로 쓸 때 제외할 카메라 이름입니다. 이 단어가 들어간 카메라는 사용하지 않습니다.
- * 'Camera Sensor'는 현재 노트북의 내장 카메라 이름입니다.
+ * 'Camera Sensor'와 'USB2.0 HD UVC WebCam'은 팀 노트북의 내장 카메라 이름이고,
+ * 'USB2.0 PC CAMERA'는 화질이 낮아(640x480) 쓰지 않는 웹캠입니다. 문서는 연결한 휴대폰으로 찍습니다.
  */
-export const EXCLUDED_CAMERA_NAMES = ['Camera Sensor', 'AVStream', 'Integrated', 'Built-in', 'Virtual']
+export const EXCLUDED_CAMERA_NAMES = ['Camera Sensor', 'AVStream', 'Integrated', 'Built-in', 'Virtual', 'USB2.0 HD UVC WebCam', 'USB2.0 PC CAMERA']
 
 // ── 시간과 감도 ──────────────────────────────────
 
