@@ -5,6 +5,7 @@ from pathlib import Path
 from app.schemas.document import Document
 from app.schemas.photos import PhotosResponse
 from app.services import session as session_service
+from app.services.current_info import find_current_info
 
 # A의 문서 인식 코드를 불러온다
 sys.path.append(
@@ -107,10 +108,20 @@ def process_photos(
 
     if summary.status == "success":
 
+        display_text = summary.display_text
+        speech_text = summary.speech_text
+
+        # 5. 지난 연도 안내문이면 지금 금액도 함께 안내
+        current_info = find_current_info(session_id)
+
+        if current_info:
+            display_text += f"\n\n{current_info[0]}"
+            speech_text += f" {current_info[1]}"
+
         return PhotosResponse(
             status="complete",
-            display_text=summary.display_text,
-            speech_text=summary.speech_text
+            display_text=display_text,
+            speech_text=speech_text
         )
 
     raise SummaryFailedError(summary.status)

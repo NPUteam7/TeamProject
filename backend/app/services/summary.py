@@ -163,6 +163,22 @@ CATEGORY_PROMPTS = {
 }
 
 
+# 대상을 나누지 않은 운전면허 안내문(2017년 양식)에 쓴다.
+# 위의 대상 이름 예시를 주면 문서에 없는 "70세 이상"을 지어내서 따로 둔다
+LICENSE_COMMON_PROMPT = """
+[운전면허 갱신 안내]
+
+1. 준비물, 접수 방법, 수수료, 기한을 우선하세요.
+2. 이 안내문은 모든 사람에게 같은 내용을 안내합니다.
+   면허 종류나 나이를 쓰지 말고, 대상 없이 바로 안내하세요.
+3. 사진은 음성에서 "6개월 이내에 찍은 사진"이라고만 말하고,
+   자세한 규격은 화면에만 표시하세요.
+4. "운전면허증(분실 시 신분증)"은 면허증을 잃어버렸을 때만
+   신분증을 가져온다는 뜻입니다. 둘 다 준비하라고 하지 마세요.
+5. 사진 규격의 "탈모"는 "모자를 벗은"으로 바꾸세요.
+"""
+
+
 MAX_DISPLAY_ITEMS = 7
 MAX_SPEECH_ITEMS = 6
 
@@ -432,6 +448,11 @@ def summarize_document(
         ""
     )
 
+    if document.doc_category == "license" and all(
+        item.applies_to == ["전체"] for item in summary_items
+    ):
+        category_prompt = LICENSE_COMMON_PROMPT
+
     messages = [
         {
             "role": "system",
@@ -536,6 +557,10 @@ def summarize_document(
     speech_text = " ".join(
         item.text.strip() for item in result.speech_items
     )
+
+    # 사진 규격의 "탈모"를 머리카락 이야기로 듣지 않게 바꾼다
+    display_text = display_text.replace("탈모", "모자 벗은")
+    speech_text = speech_text.replace("탈모", "모자 벗은")
 
     # 8. 판독 실패 항목 별도 안내
     unclear_sections = list(

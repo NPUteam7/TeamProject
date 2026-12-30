@@ -4,6 +4,7 @@
 """
 
 import json
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from typing import get_args
@@ -12,7 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import photos, summary
+from app.schemas.document import Document
+from app.services import current_info, photos, summary
 from app.services.session import sessions
 from ocr.schema import RecognitionResult, RetakeReason
 from ocr.vlm_client import ServerError
@@ -127,3 +129,62 @@ def test_only_photos_from_the_screen_are_accepted(flow):
     assert flow.send("C:/secret.jpg", PHOTO).status_code == 422
     assert flow.send(PHOTO, PHOTO, PHOTO).status_code == 422
     assert client.post("/session/none/photos", json={"photos": [PHOTO]}).status_code == 404
+
+
+def read_old_notice(flow, monkeypatch, reply="지금은 월 최대 400,000원입니다.", year=2023, status="success", url="https://a.kr"):
+    """지난 연도 안내문을 읽고, 공식 자료에서 reply를 찾았다고 했을 때의 화면 글과 음성."""
+    asked = []
+
+    def answer_question(session_id, question):
+        asked.append(question)
+        sessions[session_id].history.append(SimpleNamespace())
+        return SimpleNamespace(status=status, display_text=reply + "\n\n출처: 공식 자료", speech_text=reply,
+                               sources=[SimpleNamespace(url=url)])
+
+    monkeypatch.setattr(current_info, "answer_question", answer_question)
+    result = example("basic_pension.json")
+    result.document.doc_year = year
+    flow.results, flow.answers = [result], [GOOD]
+    return flow.send(PHOTO, PHOTO).json(), asked
+
+
+def test_old_notice_also_tells_the_current_amount(flow, monkeypatch):
+    body, _ = read_old_notice(flow, monkeypatch)
+    assert "2023년에 나온" in body["speech_text"] and body["speech_text"].endswith("지금은 월 최대 400,000원입니다.")
+    assert "출처" in body["display_text"] and "출처" not in body["speech_text"]
+    assert not sessions[flow.id].history, "어르신이 하지 않은 질문은 대화에 남기지 않는다"
+
+
+def test_this_years_notice_is_not_checked_again(flow, monkeypatch):
+    body, asked = read_old_notice(flow, monkeypatch, year=date.today().year)
+    assert not asked and current_info.CURRENT_INFO_INTRO not in body["speech_text"]
+
+
+@pytest.mark.parametrize("change", [
+    {"status": "no_evidence"},
+    {"status": "validation_failed"},
+    {"url": None},                              # 찍은 안내문만 보고 한 답
+    {"reply": "월 최대 349,700원입니다."},       # 안내문과 같은 금액
+])
+def test_nothing_is_added_without_a_new_official_amount(flow, monkeypatch, change):
+    body, asked = read_old_notice(flow, monkeypatch, **change)
+    assert asked and body["status"] == "complete"
+    assert current_info.CURRENT_INFO_INTRO not in body["speech_text"] + body["display_text"]
+
+
+@pytest.mark.parametrize("same_for_all", [True, False])
+def test_license_types_are_not_suggested_when_the_notice_has_none(monkeypatch, same_for_all):
+    """대상을 나누지 않은 안내문에 예시를 주면 모델이 "70세 이상 2종"을 지어낸다."""
+    given = []
+
+    def generate(messages, schema):
+        given.append(messages[0]["content"])
+        raise ServerError()
+
+    monkeypatch.setattr(summary, "generate_answer", generate)
+    document = Document.model_validate(example("license.json").document.model_dump())
+    if same_for_all:
+        for item in document.items:
+            item.applies_to = ["전체"]
+    summary.summarize_document(document, license_type="모름")
+    assert ("70세 이상 2종" in given[0]) is not same_for_all
