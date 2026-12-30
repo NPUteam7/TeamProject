@@ -34,10 +34,11 @@ class PhoneCamera:
         return time.monotonic() - self.seen_at < PHONE_TIMEOUT
 
     # 휴대폰이 영상을 보내면 할 일을 알려 준다.
-    # page는 카메라 페이지를 연 시각. 여러 개 열려 있으면 가장 나중 것만 쓴다
+    # page는 카메라 페이지를 연 시각. 여러 개 열려 있으면 가장 나중 것만 쓴다.
+    # 나중 것이 닫혀 소식이 끊기면 남아 있는 것을 쓴다
     def report(self, frame: bytes, page: int) -> dict:
 
-        if page < self.page:
+        if page < self.page and self.connected:
             return {"watching": False, "shot": None}
 
         self.page = page

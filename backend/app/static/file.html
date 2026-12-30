@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다정이 문서 파일 넣기</title>
+<style>
+  body { max-width: 640px; margin: 48px auto; padding: 0 20px; font: 18px/1.6 sans-serif; color: #222; }
+  input, button { font: inherit; }
+  button { padding: 8px 16px; }
+  #state { margin: 24px 0; padding: 16px; background: #f1f1ee; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>문서 파일 넣기</h1>
+<p>휴대폰으로 찍는 대신 PDF나 사진 파일을 씁니다. 파일은 저장하지 않습니다.</p>
+<input id="file" type="file" accept=".pdf,image/jpeg,image/png" aria-label="문서 파일">
+<p id="state" role="status">확인하고 있어요.</p>
+<button id="stop" type="button" hidden>파일 그만 쓰고 휴대폰으로 찍기</button>
+<p><a href="http://localhost:8443" target="_blank">다정이 화면 열기</a></p>
+<script>
+const file = document.getElementById('file'), state = document.getElementById('state'), stop = document.getElementById('stop')
+const PHONE = '지금은 휴대폰으로 찍어요. 파일을 고르면 파일을 써요.'
+const FILE = '지금은 파일을 쓰고 있어요. 다정이 화면에서 촬영하기를 누르면 앞면, 뒷면 순서로 들어가요.'
+
+function show(text, inUse) { state.textContent = text; stop.hidden = !inUse }
+
+async function refresh() {
+  const { in_use } = await (await fetch('/camera/file')).json()
+  show(in_use ? FILE : PHONE, in_use)
+}
+
+// 같은 파일도 다시 고를 수 있게 한다
+file.addEventListener('click', () => { file.value = '' })
+
+file.addEventListener('change', async () => {
+  const chosen = file.files[0]
+  if (!chosen) return
+  show('파일을 여는 중이에요.', false)
+  try {
+    const response = await fetch('/camera/file', { method: 'POST', body: chosen }), result = await response.json()
+    if (!response.ok) { await refresh(); state.textContent = `${result.detail} ${stop.hidden ? PHONE : '앞서 고른 파일을 그대로 써요.'}`; return }
+    const note = result.pages === 1 ? '한 쪽이라 뒷면은 빈 종이로 넣어요.' : result.pages > 2 ? `${result.pages}쪽 가운데 앞의 두 쪽만 써요.` : '두 쪽을 앞면과 뒷면으로 써요.'
+    show(`${chosen.name}: ${note} ${FILE}`, true)
+  } catch {
+    show('서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.', false)
+  }
+})
+
+stop.addEventListener('click', async () => { await fetch('/camera/file', { method: 'DELETE' }); file.value = ''; refresh() })
+refresh().catch(() => show('서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.', false))
+</script>
+</body>
+</html>

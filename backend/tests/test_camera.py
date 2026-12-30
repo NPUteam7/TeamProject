@@ -46,6 +46,9 @@ def test_only_the_newest_page_is_used():
         await client.post("/phone/frame?page=2", content=b"new")
         assert not (await client.post("/phone/frame?page=1", content=b"black")).json()["watching"]
         assert (await client.get("/camera/frame")).content == b"new"
+        phone_camera.seen_at -= service.PHONE_TIMEOUT      # 나중 페이지를 닫았다
+        assert (await client.post("/phone/frame?page=1", content=b"old")).json()["watching"]
+        assert (await client.get("/camera/frame")).content == b"old"
     talk(steps)
 
 
