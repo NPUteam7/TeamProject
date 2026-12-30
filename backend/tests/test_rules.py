@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from app.schemas.document import Document
-from app.services.condition_validation import find_problems
+from app.services.condition_validation import (
+    asks_test_fee, find_problems, find_renewal_fee_errors)
 from app.services.numeric_validation import find_unsupported_values
 from app.services.summary import build_old_notice, select_summary_items
 
@@ -54,6 +55,32 @@ def test_right_sentences_pass(document, text, ids):
 ])
 def test_wrong_sentences_are_stopped(document, text, ids):
     assert check(document, text, *ids)
+
+
+RENEWAL_FEE = "1종 또는 70세 이상 2종은 16,000원입니다. 2종 면허 갱신은 10,000원입니다."
+
+
+@pytest.mark.parametrize("question, answer, wrong", [
+    ("수수료가 얼마예요?", RENEWAL_FEE, True),
+    ("이 종이에 적힌 수수료 말고 지금 수수료는요?", RENEWAL_FEE, True),
+    ("2종은 수수료가 얼마예요?", RENEWAL_FEE, False),
+    ("이종 수수료는 얼마예요?", RENEWAL_FEE, False),
+    ("수수료가 얼마예요?", "적성검사 수수료는 일반 16,000원, 모바일IC 21,000원입니다.", False),
+    ("수수료가 얼마예요?", "1종과 70세 이상인 2종은 16,000원입니다.", False),
+    ("기간 지나면 벌금 내요?", "1종은 과태료가 30,000원, 2종은 20,000원입니다.", False),
+])
+def test_renewal_only_fee_is_for_other_people(question, answer, wrong):
+    """적성검사기간이 적힌 안내문을 받은 분은 갱신만 하는 2종이 아니다."""
+    assert bool(find_renewal_fee_errors(question, answer, LICENSE)) is wrong
+
+
+def test_recipient_is_not_guessed_when_the_period_is_unread():
+    document = LICENSE.model_copy(deep=True)
+    assert asks_test_fee("수수료가 얼마예요?", document) and not asks_test_fee("수수료가 얼마예요?", PENSION)
+    for item in document.items:
+        if item.section == "적성검사 기간":
+            item.status = "unclear"
+    assert not find_renewal_fee_errors("수수료가 얼마예요?", RENEWAL_FEE, document)
 
 
 def test_ages_in_a_list_are_ages():

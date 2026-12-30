@@ -36,6 +36,18 @@ EACH_PATTERN = re.compile(
 )
 
 
+# 적성검사를 받는 2종. 신체검사 없이 갱신만 하는 2종과 수수료가 다르다
+SENIOR_PATTERN = re.compile(
+    r"70\s*세\s*이상(?:인|의)?\s*(?:제\s*)?2\s*종"
+)
+
+
+# 2종을 직접 물었는지 확인. 음성 인식은 "이종"으로 적기도 한다
+SECOND_CLASS_PATTERN = re.compile(
+    r"2\s*종|이종"
+)
+
+
 def extract_license_types(
     text: str
 ) -> set[str]:
@@ -342,6 +354,64 @@ def find_license_condition_errors(
                 )
 
     return errors
+
+
+# 안내문에 받은 분의 적성검사기간이 적혀 있는지 확인.
+# 적성검사는 1종과 70세 이상 2종만 받으므로 갱신만 하는 2종이 아니다.
+# 그 줄을 읽지 못했으면 짐작하지 않는다
+def is_aptitude_test_notice(document: Document) -> bool:
+
+    return document.doc_category == "license" and any(
+        item.status == "ok"
+        and item.section == "적성검사 기간"
+        and re.search(r"적성검사\s*기간", item.text)
+        for item in document.items
+    )
+
+
+# 적성검사를 받을 분이 자기가 낼 수수료를 물었는지 확인.
+# 다른 질문까지 넓히면 답변이 막히거나 흔들리고,
+# 2종을 직접 물었으면 갱신 금액을 말해도 된다
+def asks_test_fee(
+    question: str,
+    document: Document
+) -> bool:
+
+    return (
+        "수수료" in question
+        and not SECOND_CLASS_PATTERN.search(question)
+        and is_aptitude_test_notice(document)
+    )
+
+
+# 적성검사를 받을 분에게 갱신만 하는 2종의 수수료를 말했는지 확인
+def find_renewal_fee_errors(
+    question: str,
+    answer: str,
+    document: Document
+) -> list[str]:
+
+    if not asks_test_fee(question, document):
+        return []
+
+    for sentence in re.split(
+        r"\n+|[!?]+|\.(?!\d)",
+        answer
+    ):
+
+        others = SENIOR_PATTERN.sub("", sentence)
+
+        if (
+            "2종" in extract_license_types(others)
+            and extract_prices(sentence)
+        ):
+
+            return [
+                "이 분은 적성검사 대상이라 갱신만 하는 2종의 수수료는 "
+                "해당하지 않습니다. 적성검사 수수료만 말하세요."
+            ]
+
+    return []
 
 
 # 두 사람을 합한 부부가구 금액을 한 사람 몫처럼 말했는지 확인

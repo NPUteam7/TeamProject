@@ -30,9 +30,11 @@ from app.services.validation import (
 )
 
 from app.services.condition_validation import (
+    asks_test_fee,
     describe_target,
     detailed_targets,
-    find_problems
+    find_problems,
+    find_renewal_fee_errors
 )
 
 from app.services.grounding import find_ungrounded_claims
@@ -70,6 +72,16 @@ MAX_ATTEMPTS = 3
 
 OLD_PRICE_NOTICE = (
     " 이 금액은 {year}년 안내문에 적힌 것이라 지금과 다를 수 있어요."
+)
+
+# 적성검사를 받을 분이 수수료를 물을 때만 모델에게 알려 주는 말
+APTITUDE_TEST_RECIPIENT = (
+    "이 안내문을 받은 분은 적성검사 대상입니다. "
+    "적성검사 금액만 말하고, 면허갱신만 하는 2종의 금액은 "
+    "말하지 마세요. 1종과 70세 이상 2종의 금액이 같으면 "
+    "면허 종류를 쓰지 말고 한 번만 말하세요. "
+    "'적성검사 수수료는 …원이며, 신체검사비는 별도입니다'처럼 "
+    "신체검사비가 별도라는 것도 꼭 말하세요."
 )
 
 
@@ -318,6 +330,12 @@ def check_answer(
         license_type=license_type
     )
 
+    problems += find_renewal_fee_errors(
+        question,
+        answer,
+        document
+    )
+
     # 4. 수치가 맞으면 문장 내용도 근거와 비교
     if not problems:
 
@@ -530,6 +548,9 @@ def answer_question(
 
             "question": question
         }
+
+        if asks_test_fee(question, filtered_document):
+            context["recipient"] = APTITUDE_TEST_RECIPIENT
 
         messages = [
             {
