@@ -5,7 +5,7 @@ import io
 import pymupdf
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.main import app
 from app.services import file_camera as service
@@ -91,6 +91,32 @@ def test_photo_file_is_turned_upright_and_shrunk():
     exif[0x0112] = 6      # 휴대폰을 세워 찍은 사진
     client.post("/camera/file", content=picture((4000, 3000), exif))
     assert shoot()[0] == (2100, 2800)
+
+
+def scan(gap):
+    """글줄이 종이 끝에서 gap만큼 떨어진 스캔 파일."""
+    image = Image.new("RGB", (1000, 1400), (244, 244, 240))
+    draw = ImageDraw.Draw(image)
+    for y in range(gap, 1400 - gap, 24):
+        for x in range(gap, 1000 - gap, 16):
+            draw.rectangle((x, y, min(x + 8, 999 - gap), min(y + 11, 1399 - gap)), fill="black")
+    return image
+
+
+def test_scan_without_margin_is_not_mistaken_for_cropped():
+    assert service.check_photo(scan(0)) == "cropped"
+    as_pdf = io.BytesIO()
+    scan(0).save(as_pdf, "PDF", resolution=100)
+    for data in (service.to_jpeg(scan(0)), as_pdf.getvalue()):
+        file_camera.load(data)
+        with Image.open(io.BytesIO(file_camera.take_photo(0))) as image:
+            assert service.check_photo(image) is None and max(image.size) <= 2800
+
+
+def test_file_with_margin_is_not_changed():
+    before = service.render_photo(service.to_jpeg(scan(100)))[0][0]
+    file_camera.load(service.to_jpeg(scan(100)))
+    assert file_camera.take_photo(0) == before
 
 
 def test_unreadable_file_keeps_the_last_one():
