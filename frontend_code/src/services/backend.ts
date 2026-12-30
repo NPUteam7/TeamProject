@@ -71,14 +71,58 @@ export async function answerQuestion(question: QuestionRequest, signal: AbortSig
 
 // ── 백엔드에 연결한 장치 (설정이 'backend'일 때만 사용) ──────
 
-export async function connectCamera(connection: CameraConnection): Promise<void> {
-  // TODO: 웹캠 영상을 받아 connection.onFrame으로 전달
-  return (await getTestBackend()).connectCamera(connection)
+/** 휴대폰 영상을 새로 받는 간격과, 영상이 없을 때 끊어졌다고 보는 시간(밀리초). 사진을 찍는 동안에는 영상이 잠시 멈춥니다. */
+const FRAME_INTERVAL_MS = 100
+const FRAME_TIMEOUT_MS = 6000
+
+const wait = (milliseconds: number) => new Promise(resolve => window.setTimeout(resolve, milliseconds))
+
+/** 이미지 파일을 <img>에 표시할 수 있는 data URL로 바꿉니다. */
+function toDataUrl(image: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(image)
+  })
 }
 
+/** 휴대폰의 카메라 페이지(backend의 /phone)가 보내는 영상을 받습니다. */
+export async function connectCamera(connection: CameraConnection): Promise<void> {
+  if (isUsingTestData) return (await getTestBackend()).connectCamera(connection)
+  const { onFrame, onDisconnect, signal } = connection
+
+  /** 다음 영상을 기다려 표시합니다. 시간이 지나도 오지 않으면 오류를 냅니다. */
+  async function showNextFrame() {
+    const startedAt = Date.now()
+    while (Date.now() - startedAt < FRAME_TIMEOUT_MS) {
+      const response = await fetch(`${API_URL}/camera/frame`, { signal })
+      if (response.status === 200) return onFrame(await toDataUrl(await response.blob()))
+      await wait(FRAME_INTERVAL_MS)
+      signal.throwIfAborted()
+    }
+    throw new Error('휴대폰 카메라가 연결되지 않았습니다.')
+  }
+
+  await showNextFrame()
+  void (async () => {
+    try {
+      while (!signal.aborted) {
+        await wait(FRAME_INTERVAL_MS)
+        await showNextFrame()
+      }
+    } catch {
+      if (!signal.aborted) onDisconnect()
+    }
+  })()
+}
+
+/** 휴대폰으로 사진을 찍습니다. 영상보다 훨씬 선명합니다. */
 export async function capturePhoto(signal: AbortSignal): Promise<string> {
-  // TODO: 실제 촬영 요청
-  return (await getTestBackend()).capturePhoto(signal)
+  if (isUsingTestData) return (await getTestBackend()).capturePhoto(signal)
+  const response = await fetch(`${API_URL}/camera/photo`, { method: 'POST', signal })
+  if (!response.ok) throw new Error(`촬영 오류 ${response.status}`)
+  return toDataUrl(await response.blob())
 }
 
 export async function startRecording(connection: RecordingConnection): Promise<void> {

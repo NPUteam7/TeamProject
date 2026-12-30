@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다정이 카메라</title>
+<style>
+  body { margin: 0; background: #111; color: #fff; font: 18px sans-serif; }
+  video { width: 100vw; height: 82vh; object-fit: contain; display: block; }
+  p { margin: 12px 16px; }
+</style>
+</head>
+<body>
+<video id="video" autoplay muted playsinline></video>
+<p id="state">카메라를 켜고 있어요. 권한을 물으면 허용해 주세요.</p>
+<script>
+// 휴대폰에서 열어 두는 페이지. 노트북이 부르면 사진을 찍어 보낸다. 휴대폰에는 저장하지 않는다.
+const PREVIEW_SIZE = 960      // 노트북 화면에 보여 줄 영상의 긴 변
+const PHOTO_SIZE = 2800       // 보낼 사진의 긴 변. 더 크면 글자를 읽는 시간만 늘어난다
+const video = document.getElementById('video'), state = document.getElementById('state')
+const wait = ms => new Promise(done => setTimeout(done, ms))
+const page = Date.now()       // 페이지를 여러 개 열면 서버는 가장 나중 것만 쓴다
+let track, doneShot = null
+
+/** 사진이나 영상을 긴 변에 맞게 줄여 JPEG로 바꾼다. */
+function toJpeg(source, width, height, size, quality) {
+  const scale = Math.min(1, size / Math.max(width, height)), canvas = document.createElement('canvas')
+  canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale)
+  const context = canvas.getContext('2d'); context.imageSmoothingQuality = 'high'
+  context.drawImage(source, 0, 0, canvas.width, canvas.height)
+  return new Promise(done => canvas.toBlob(done, 'image/jpeg', quality))
+}
+
+async function openCamera() {
+  // 사진과 보이는 범위가 같도록 영상도 4:3으로 받는다
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+    facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } })
+  track = stream.getVideoTracks()[0]
+  video.srcObject = stream
+  await video.play()
+}
+
+async function takePhoto() {
+  try {
+    const capture = new ImageCapture(track), able = await capture.getPhotoCapabilities().catch(() => null)
+    const blob = await capture.takePhoto(able?.imageWidth?.max ? { imageWidth: able.imageWidth.max, imageHeight: able.imageHeight.max } : undefined)
+    const image = await createImageBitmap(blob)
+    const photo = await toJpeg(image, image.width, image.height, PHOTO_SIZE, 0.92)
+    state.textContent = `사진을 보냈어요. (${image.width}×${image.height})`
+    return photo
+  } catch (error) {
+    state.textContent = `사진 기능을 쓸 수 없어 영상에서 찍었어요. (${error.name} ${video.videoWidth}×${video.videoHeight})`
+    return toJpeg(video, video.videoWidth, video.videoHeight, PHOTO_SIZE, 0.92)
+  }
+}
+
+async function run() {
+  let watching = false
+  for (;;) {
+    // 페이지를 여러 개 열었으면 지금 보이는 것만 쓴다. 뒤에 숨은 페이지의 영상은 까맣다
+    if (document.visibilityState !== 'visible') {
+      track?.stop()
+      watching = false
+      await wait(500)
+      continue
+    }
+    try {
+      if (track?.readyState !== 'live') await openCamera()
+      const frame = watching ? await toJpeg(video, video.videoWidth, video.videoHeight, PREVIEW_SIZE, 0.7) : null
+      const order = await (await fetch(`/phone/frame?page=${page}`, { method: 'POST', body: frame })).json()
+      if (!order.watching && !watching) state.textContent = '준비됐어요. 이 화면을 켜 두세요.'
+      if (order.watching && !watching) state.textContent = '노트북 화면에 보여 주고 있어요.'
+      watching = order.watching
+      if (order.shot !== null && order.shot !== doneShot) {
+        doneShot = order.shot
+        await fetch(`/phone/photo/${order.shot}`, { method: 'POST', body: await takePhoto() })
+      }
+      await wait(watching ? 60 : 300)
+    } catch (error) {
+      state.textContent = error.name === 'NotAllowedError' ? '카메라 권한이 필요해요. 주소창 옆의 설정에서 카메라를 허용해 주세요.' : `다시 연결하고 있어요. (${error.name})`
+      await wait(1500)
+    }
+  }
+}
+
+/** 화면이 꺼지면 카메라도 꺼지므로 계속 켜 둔다. */
+const keepAwake = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').catch(() => {})
+document.addEventListener('visibilitychange', keepAwake)
+keepAwake()
+run()
+</script>
+</body>
+</html>

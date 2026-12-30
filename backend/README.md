@@ -27,11 +27,20 @@ py -3.12 -m venv .venv
 npm run dev -- --host 127.0.0.1
 ```
 
+서버가 켜지면 안드로이드 휴대폰을 USB로 연결하고(USB 디버깅 허용) 카메라 페이지를 띄운다.
+
+```powershell
+# backend 폴더에서. adb가 필요하다(Iriun Webcam을 설치했으면 그 안의 adb를 쓴다)
+.venv\Scripts\python connect_phone.py
+```
+
+휴대폰 크롬에 "다정이 카메라"가 열리면 카메라를 허용하고 그 화면을 켜 둔다. 촬영하기를 누르면 휴대폰이 사진을 찍어 보내며, 휴대폰에는 남지 않는다. 선을 뺐다 꽂으면 이 명령을 다시 실행한다.
+
 크롬에서 `http://localhost:8443`을 열고 카메라와 마이크를 허용한다. 화면이 `/api`로 보낸 요청은 서버로 전달된다. 키보드 1, 2, 3이 촬영하기, 질문하기, 다시 듣기 버튼이다. 키보드 위에 큰 버튼을 올려 쓸 때는 `QWE/ASD`가 촬영하기, `TYU/GHJ`가 질문하기, `OP[/L;'`가 다시 듣기다.
 
 - 서버를 처음 켤 때는 음성 모델을 내려받느라 30초쯤 더 걸린다.
 - 서버 없이 화면만 보려면 `http://localhost:8443/?scenario=normal`을 연다. 가짜 데이터를 쓴다.
-- 카메라가 두 대면 `frontend_code/src/config/settings.ts`의 `EXCLUDED_CAMERA_NAMES`에 쓰지 않을 카메라 이름을 적는다.
+- 휴대폰 대신 노트북에 연결한 웹캠을 쓰려면 `frontend_code/src/config/settings.ts`의 `CAMERA_LOCATION`을 `'laptop'`으로 바꾼다. 카메라가 두 대면 `EXCLUDED_CAMERA_NAMES`에 쓰지 않을 카메라 이름을 적는다.
 
 ## 3. 화면이 부르는 주소
 

@@ -9,7 +9,15 @@ from ocr.classify import classify, compact
 from ocr.image_input import check_photo
 from ocr.masking import MaskingError, leaks, mask_pages, tilt
 
+EDGE_GAP = 0.03     # 글자가 사진 끝에서 긴 변의 이 비율 안에 있으면 잘린 것으로 본다. 견본은 잘리면 0.022 이하, 아니면 0.054 이상
 MAX_TILT = 5    # 이보다 많이 기울면(도) 다시 찍는다. 카메라를 고정하므로 큰 각도는 읽지 않는다. 임시값
+
+
+def touches_edge(lines, size) -> bool:
+    """읽은 글자가 사진 끝에 닿아 있는지 본다. 책상 무늬나 종이 끝을 잘린 글자로 잘못 보지 않게 한다."""
+    width, height = size
+    gap = EDGE_GAP * max(size)
+    return any(min(x1, y1, width - x2, height - y2) < gap for x1, y1, x2, y2 in (line.box for line in lines))
 
 
 def is_sideways(lines) -> bool:
@@ -37,9 +45,12 @@ def prepare(photos, read_lines=None) -> Prepared:
         # 항상 앞뒤 두 장을 받는다. 한 장짜리 문서의 뒷면은 비어 있으므로 검사하지 않고 버린다.
         if form and number > len(form["pages"]):
             break
-        if reason := check_photo(photo):
+        reason = check_photo(photo)
+        if reason and reason != "cropped":
             return Prepared(reason, number)
         lines = read_lines(photo)
+        if reason and touches_edge(lines, photo.size):
+            return Prepared(reason, number)
         if is_sideways(lines) or abs(math.degrees(tilt(lines))) > MAX_TILT:
             return Prepared("tilted", number)
         pages.append((photo, lines))

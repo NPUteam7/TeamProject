@@ -13,7 +13,7 @@ from ocr.classify import compact
 from ocr.image_input import load_photo
 from ocr.masking import OcrLine
 from ocr.pipeline import recognize
-from ocr.prepare import prepare
+from ocr.prepare import prepare, touches_edge
 from tests.fake_server import FakeServer
 
 ROOT = Path(__file__).parents[1]
@@ -162,3 +162,12 @@ def test_checkup_name_and_number_are_hidden(degrees):
     text = compact("".join(l.text for l in local_ocr.read_lines(ready.images[0])))
     assert not [name for name, value in private.items() if compact(value) in text]
     assert "2026년12월31일까지" in text and "1577-1000" in text
+
+
+@pytest.mark.parametrize("left,cut", [(10, True), (100, False)])
+def test_desk_pattern_is_not_a_cut_off_text(left, cut, monkeypatch):
+    """사진 끝에 무늬가 있어도 글자가 끝에 닿지 않았으면 잘린 것이 아니다."""
+    line = OcrLine("전기요금 고지서", ((left, 500), (left + 300, 500), (left + 300, 530), (left, 530)))
+    assert touches_edge([line], (1000, 1400)) is cut
+    monkeypatch.setattr("ocr.prepare.check_photo", lambda _: "cropped")
+    assert prepare([Image.new("RGB", (1000, 1400))], lambda _: [line]).reason == ("cropped" if cut else "unknown_form")

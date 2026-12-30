@@ -69,6 +69,9 @@ def process_photos(
     # 3. 다시 찍어야 하는 경우
     if result.status == "retake":
 
+        # 문서 내용 없이 이유만 남긴다
+        print(f"Retake: {result.retake_reason}, photo {result.retake_page}")
+
         session.retake_count = min(
             session.retake_count + 1,
             MAX_RETAKES

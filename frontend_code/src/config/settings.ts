@@ -5,8 +5,8 @@ import type { DeviceLocation } from '../types/devices'
 // ── 장치를 연결한 곳 ────────────────────────────────
 // 'laptop': 화면이 켜진 이 노트북, 'backend': 백엔드 쪽 기기
 
-/** 웹캠 */
-export const CAMERA_LOCATION: DeviceLocation = 'laptop'
+/** 카메라. 'backend'는 USB로 연결한 휴대폰의 카메라 페이지, 'laptop'은 노트북에 연결한 웹캠입니다. */
+export const CAMERA_LOCATION: DeviceLocation = 'backend'
 
 /** 마이크 */
 export const MICROPHONE_LOCATION: DeviceLocation = 'laptop'

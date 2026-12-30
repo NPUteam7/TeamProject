@@ -9,6 +9,7 @@ from app.routers.summary import router as summary_router
 from app.routers.rag import router as rag_router
 from app.routers.session import router as session_router
 from app.routers import official_document
+from app.routers.camera import router as camera_router
 from app.services.question import stt
 from app.services.rag import load_index
 
@@ -43,6 +44,7 @@ app.include_router(summary_router)
 app.include_router(rag_router)
 app.include_router(session_router)
 app.include_router(official_document.router)
+app.include_router(camera_router)
 
 class TestRequest(BaseModel):
     question: str
