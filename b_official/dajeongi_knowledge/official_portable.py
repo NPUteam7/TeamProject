@@ -161,7 +161,7 @@ def signal(cards,ids,focus):
     return ("candidate" if matched else "check_needed"),matched
 
 
-def lookup(clauses, *, index, as_of, current, rights, authorize, embed_once, engine="cosine"):
+def lookup(clauses, *, index, as_of, current, rights, authorize, embed_once, engine="cosine", _tail=None):
     """Server supplies already scoped, de-identified text for each question. Never authorizes delivery."""
     if type(index) is not Portable or type(as_of) is not date or not isinstance(clauses,list) or not clauses:
         raise ValueError("server inputs")
@@ -209,7 +209,10 @@ def lookup(clauses, *, index, as_of, current, rights, authorize, embed_once, eng
             v.check(b.BASELINE,"live","query",q)
             cache[fingerprint]=v.values
         require_current(current)
-        rank=index.rank(cache[fingerprint],allowed,3,engine)
+        candidates=index.rank(cache[fingerprint],allowed,10 if _tail is not None else 3,engine)
+        rank=candidates[:3]
+        if _tail is not None:
+            _tail[pos]=(candidates,allowed)
         ids=expand(index.cards,rank,allowed)
         status,hits=signal(index.cards,ids,focus)
         row.update(status=status,rank=rank,linked=ids[len(rank):],ids=ids,focus_ids=hits)

@@ -1,13 +1,14 @@
 """Optional server-side preparation for C. No generation, fallback approval or network defaults."""
 from hashlib import sha256
 from .support_cues import refine
+from . import relevance, specificity
 from copy import deepcopy
 from dajeongi_knowledge import official_portable as v4
 from dajeongi_knowledge.embedding import embed
 
 b = v4.b
 VERSION = "b88-4.4-base42-rc1"
-COMPACT_VERSION = "b88-4.4-compact-rc2"
+COMPACT_VERSION = "b88-4.4-compact-rc4"
 
 
 def batch_adapter(client, timeout=30):
@@ -43,7 +44,7 @@ def compact_priority(rank, related, hits, has_focus, scores):
     return primary + sorted(extras - set(primary))
 
 
-def decorate(row, index, chosen, focus, query_vector, requested_year=None, compact=False, *, query=""):
+def decorate(row, index, chosen, focus, query_vector, requested_year=None, compact=False, *, query="", tail=None, as_of=None):
     ids = row["ids"]
     scores = {}
     if ids:
@@ -62,7 +63,56 @@ def decorate(row, index, chosen, focus, query_vector, requested_year=None, compa
             if years and requested_year not in years:
                 diff.append(k)
     if compact and query:
-        shortlist = refine(query, focus, row, chosen, shortlist, diff)
+        shortlist = refine(query, focus or [], row, chosen, shortlist, diff)
+    uncertain = False
+    if compact and query and tail:
+        ranked, allowed = tail
+        # RC2's rank and related set stay intact. Only selected additions enter record.
+        local = {k: chosen[k] for k in ids}
+        for k in ranked:
+            if k not in local:
+                local[k] = v4.evidence(index, k, allowed, as_of)
+        invalid = set(diff)
+        for k, card in local.items():
+            years = {int(y) for t in card.get("structured", [])
+                     for y in t["structured"].get("years", [])}
+            if (requested_year is not None and years and requested_year not in years) or relevance.conflict(query, card):
+                invalid.add(k)
+        diff = [k for k in ids if k in invalid]
+        shortlist, uncertain = relevance.select(
+            query, [k for k in ranked if k not in invalid], local,
+            [k for k in shortlist if k not in invalid])
+        if shortlist and specificity.outside(query, max(scores.values())):
+            shortlist, uncertain = [], True
+        elif shortlist:
+            shortlist, ambiguous = specificity.focus_packet(query, shortlist, local, strong=True)
+            uncertain |= ambiguous
+            # Subject and time scope remain binding. Use the same set as the Dense filter.
+            if shortlist:
+                extra = specificity.additions(query, {k:index.cards[k] for k in sorted(allowed)
+                                                      if k not in invalid}, shortlist, row["domain"])
+                for k in extra:
+                    if k not in local:
+                        local[k] = v4.evidence(index, k, allowed, as_of)
+                    years = {int(y) for t in local[k].get("structured", [])
+                             for y in t["structured"].get("years", [])}
+                    if (requested_year is not None and years and requested_year not in years):
+                        continue
+                    if not relevance.conflict(query, local[k]):
+                        shortlist.append(k)
+        for k in shortlist:
+            if k in ids:
+                continue
+            if k not in allowed or k in invalid:
+                raise PermissionError("ineligible expansion")
+            ids.append(k)
+            scores[k] = sum(x*y for x,y in zip(index.vectors[k], unit))
+            if k not in chosen:
+                chosen[k] = local[k]
+            else:
+                chosen[k]["related"] = [v for v in chosen[k]["related"] if v in allowed]
+            if focus and v4.signal(local, [k], focus)[1]:
+                hits.append(k)
     highlights = [k for k in shortlist if k in hits]
     row.update(scores=scores, scope_conflict=diff, matched_ids=[k for k in highlights if k not in diff],
                review_ids=[k for k in ids if k not in highlights and k not in diff],
@@ -74,7 +124,7 @@ def decorate(row, index, chosen, focus, query_vector, requested_year=None, compa
             if not any(term in chosen[k]["section"] or term in chosen[k]["content"]
                        for k in row["priority_ids"])
         ]
-    if ids and (not row["matched_ids"] and (focus or diff)):
+    if uncertain or (ids and (not row["matched_ids"] and (focus or diff))):
         row["status"]="check_needed"
 
 
@@ -130,12 +180,18 @@ def retrieve(clauses, *, index, as_of, current, rights, authorize, embed_batch,
             cache[key] = v
     def replay(body):
         return cache[sha256(b.wire(body)).hexdigest()]
-    result = v4.lookup(clauses,authorize=lambda row: approved.get(row["number"])==row,
+    expanded = {} if compact else None
+    result = v4.lookup(clauses,_tail=expanded,authorize=lambda row: approved.get(row["number"])==row,
                        embed_once=replay,**opts)
     cards = {c["evidence_id"]:c for c in result["evidence"]}
     for row,c,y in zip(result["clauses"],clauses,years,strict=True):
         vector = cache[approved[row["number"]]["sha256"]].values if row["ids"] else None
-        decorate(row,index,cards,c.get("focus"),vector,y,compact,query=c["query"])
+        decorate(row,index,cards,c.get("focus"),vector,y,compact,query=c["query"],
+                 tail=expanded.get(row["number"]) if compact else None, as_of=as_of)
+    if compact:
+        if any(rights(k) is not True for k in set(cards).union(*(c["related"] for c in cards.values()))):
+            raise PermissionError("scope revoked")
+        result["evidence"] = list(cards.values())
     ok = sum(r["status"] in ("candidate","review") for r in result["clauses"])
     result.update(version=COMPACT_VERSION if compact else VERSION,status="review" if ok==len(clauses) else "partial_review" if ok else "check_needed")
     v4.require_current(current)

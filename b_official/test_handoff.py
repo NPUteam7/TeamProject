@@ -48,7 +48,7 @@ class Handoff(unittest.TestCase):
         record, packet = self.invoke()
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.sent[0]["input"], [c["query"] for c in self.inputs])
-        self.assertEqual(record["version"], "b88-4.4-compact-rc2")
+        self.assertEqual(record["version"], "b88-4.4-compact-rc4")
         self.assertEqual(record["version"], packet["version"])
         self.assertEqual(len(self.store.cards), 88)
         for obj in (packet, record):

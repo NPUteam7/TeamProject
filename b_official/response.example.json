@@ -2,7 +2,7 @@
   "illustration_only": true,
   "note": "가상 근거와 점수를 이용한 계약 예시. 실제 내부 콘텐츠와 선택 필드 일부 생략.",
   "record": {
-    "version": "b88-4.4-compact-rc2",
+    "version": "b88-4.4-compact-rc4",
     "generation_authorized": false,
     "delivery_authorized": false,
     "engine": "qdrant",
@@ -214,7 +214,7 @@
     ]
   },
   "packet": {
-    "version": "b88-4.4-compact-rc2",
+    "version": "b88-4.4-compact-rc4",
     "generation_authorized": false,
     "delivery_authorized": false,
     "clauses": [

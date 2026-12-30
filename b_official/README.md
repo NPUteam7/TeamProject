@@ -1,38 +1,67 @@
-# 다정이 B · 공식 지식 RC2 통합 시험
+# 다정이 B · 공식 지식 RAG · RC4 최종 개발 후보
 
 [팀장 계획](handbook/task_plan.md) · [설계·오류 사례](handbook/findings.md) · [설치와 진행 상태](handbook/progress.md)
 
-**학교 과제 팀 내부 시험용.** 사용자 결정으로 RC2를 통합 후보로 선정했다. 과거 검증에서 남은 적용 범위 혼동은 여전히 해결 대상이다. 운영 자동 전달, 생성 품질 및 팀 E2E 승인은 별도다.
+**학교 과제 팀 내부 시험용.** 이 브랜치의 정책은 `b88-4.4-compact-rc4`다. 기존 통합 기준은 RC2다. 팀 서비스 반영 여부와 독립 평가 성능은 아직 확인되지 않았다. 과거 검증에서 남은 적용 범위 혼동은 여전히 해결 대상이다. 운영 자동 전달, 생성 품질 및 팀 E2E 승인은 별도다.
 
-2026-12-29 · 학교 과제 팀 내부 사용. C가 질문을 나누고 B가 공식 근거 후보를 반환한다. C가 촬영 문서와 대조해 생성·검증하고 D로 전달한다. 기존 feat/rag의 74개 배포본은 그대로 사용할 수 있다. RC2는 별도 폴더에 설치한다.
+2026-12-30 · 학교 과제 팀 내부 사용. C가 질문을 나누고 B가 공식 근거 후보를 반환한다. C가 촬영 문서와 대조해 생성·검증하고 D로 전달한다. 기존 feat/rag의 74개 배포본은 그대로 사용할 수 있다. RC4는 별도 폴더에 설치한다.
 
-## 1. 두 파일과 실행 환경
+## 1. 코드와 내부 데이터 설치
 
-외부 전달받은 SHA256과 Get-FileHash 결과를 각각 비교한 뒤 **비어 있는 새 폴더**에 코드와 내부 데이터 ZIP을 함께 푼다. 데이터 ZIP과 data/는 비공개이며 원본·벡터·키를 Git에 올리지 않는다. 두 ZIP은 b_official/에서 합쳐진다.
+[feat/rag-final](https://github.com/NPUteam7/TeamProject/tree/feat/rag-final/b_official)에서 실행 코드를 받는다. [3-file-system/B](../3-file-system/B)와 handbook은 같은 문서다. 과거 V4_GUIDE는 이전 버전 참고용이다. 아래 두 방법 중 하나만 선택한다.
+
+**Git 설치**　빈 상위 폴더에 내부 데이터 ZIP을 준비해 아래 명령을 실행한다. 다음 ZIP 설치 블록은 건너뛰고 공통 검사로 이동한다.
 
 ```powershell
-$dst = '.\compact88-rc2'
+git clone --single-branch --branch feat/rag-final https://github.com/NPUteam7/TeamProject.git dajeongi-final
+if ($LASTEXITCODE -ne 0) { throw 'clone 실패' }
+Get-FileHash -Algorithm SHA256 .\Gate3D_C_compact88_RC1_DATA_INTERNAL.zip
+# 아래 데이터 SHA256과 일치할 때만 진행
+Expand-Archive -LiteralPath .\Gate3D_C_compact88_RC1_DATA_INTERNAL.zip -DestinationPath .\dajeongi-final
+Set-Location .\dajeongi-final\b_official
+```
+
+**ZIP 설치**
+
+외부 전달받은 SHA256과 Get-FileHash 결과를 각각 비교한 뒤 **비어 있는 새 폴더**에 코드와 내부 데이터 ZIP을 함께 푼다. 기존 팀 RC2는 덮어쓰지 않는다. 데이터 ZIP과 data/는 비공개이며 원본·벡터·키를 Git에 올리지 않는다. 두 ZIP은 b_official/에서 합쳐진다.
+
+```powershell
+$dst = '.\compact88-rc4'
 if (Test-Path -LiteralPath $dst) { throw '새 경로를 지정하세요' }
-Expand-Archive -LiteralPath '.\Gate3D_B_RC2_HANDOFF.zip' -DestinationPath $dst
+Expand-Archive -LiteralPath '.\Gate3D_B_RC4_FINAL_CODE.zip' -DestinationPath $dst
 Expand-Archive -LiteralPath '.\Gate3D_C_compact88_RC1_DATA_INTERNAL.zip' -DestinationPath $dst
 Set-Location "$dst\b_official"
+```
+
+**공통 검사**　b_official 안에서 실행하고, 실패 시 중단한다.
+
+```powershell
 uv sync --locked --no-dev --python 3.12.16
 uv run --locked --no-dev --no-env-file python check_release.py
 uv run --locked --no-dev --no-env-file python verify_data.py
 uv run --locked --no-dev --no-env-file python smoke41.py
 uv run --locked --no-dev --no-env-file python test_handoff.py
+uv run --locked --no-dev --no-env-file python test_rc3.py
+uv run --locked --no-dev --no-env-file python test_rc4.py
 ```
 
-네 검사는 외부 API를 사용하지 않는다. 패키지 캐시가 없으면 설치 시 네트워크가 필요하다. smoke41은 문서 벡터 두 개로 응답 인덱스 역순 처리를 검증하는 모의 실행이다. 실제 검색 정확도 측정은 아니다. check_release는 배포 파일만 확인한다. 외부 ZIP 지문과 함께 대조한다.
+여섯 검사는 외부 API를 사용하지 않는다. 패키지 캐시가 없으면 설치 시 네트워크가 필요하다. smoke41은 문서 벡터 두 개로 응답 인덱스 역순 처리를 검증하는 모의 실행이다. 실제 검색 정확도 측정은 아니다. check_release는 배포 파일만 확인한다. 외부 ZIP 지문과 함께 대조한다.
 
 - Python 3.12.16, httpx, qdrant-client, pydantic, lxml, pymupdf. C의 pyproject.toml·uv.lock은 덮어쓰지 않는다. 분리 환경 확인 후 기존 프로젝트에서는 버전 호환성을 검토한다. b_official만 모듈 경로에 두고 example_c41.__file__과 api.__file__이 같은 RC 폴더에서 왔는지 확인한다. 같은 프로세스에 구·신 패키지를 동시에 import하지 않는다.
 - b_official/data/manifest.json에는 b88-portable-4.4-compact-rc1과 ID·지문, snapshot.json에는 카드·구조·변경 이력, cosine.f64에는 88×4096 정규화 벡터가 있다. 원본 및 정제 파일·과거 연구 DB는 필요 없다. 워커별 메모리 Qdrant를 한 번 열고 종료 시 닫는다. 기존 문서 임베딩 호출은 없다.
-- RC2는 v4.3의 Top-3 + 연결 조항 + compact 선별을 사용한다. search의 기본값은 True로 바뀌었다. 하위 retrieve는 호환 기본값 False이므로 **항상 compact=True를 명시한다**. 반환 버전 b88-4.4-compact-rc2를 대조한다. v4.4 선택적 확대와 LLM 재작성은 없다.
-- 복귀하려면 새 요청을 멈추고 기존 요청 및 화면·TTS 대기열을 무효화하고 워커를 닫은 뒤, 원래 Gate3D_official_C_v43_INTERNAL.zip 전체를 다른 폴더에서 시작한다. SHA256 30de65e961600573967d70dca31fcb76a7c55758f292655c966e1d3e517b4db8, 커밋 d5d5d92, compact=True, 반환 b74-4.3. RC2에서 False는 같은 88개의 구 선별 비교용이다. 데이터만 바꾸지 않는다.
+- compact=True에서 자료 범위를 먼저 제한하고 절별 한 번의 Dense Top-10을 조회한다. 기존 rank는 앞 3개다. record.ids에는 연결 조항과 선택한 추가 카드도 들어간다. packet은 절차·주체·검사별 단서를 대조해 줄인 뒤 필요시 허용된 같은 분야에서 제목과 본문을 확인해 최대 3개를 보충한다. 전체 Top-10을 생성에 쓰지 않는다. 반환 정책은 b88-4.4-compact-rc4다. 하위 retrieve에도 compact=True를 명시한다.
+- RC2에서 옮길 때는 기존 폴더를 보존하고 별도 워커로 위 검사를 진행한다. C의 정책 지문 검사가 있으면 신규 워커에서만 변경한다. 복귀 시 지연 응답·음성을 폐기하고 feat/rag-rc2 커밋 0cdba7c66c641cc1763c21d7165425008b1141c1과 기존 데이터를 함께 재개방한다. compact=False는 RC2 복귀가 아니다.
+- 복귀하려면 새 요청을 멈추고 기존 요청 및 화면·TTS 대기열을 무효화하고 워커를 닫은 뒤, 원래 Gate3D_official_C_v43_INTERNAL.zip 전체를 다른 폴더에서 시작한다. SHA256 30de65e961600573967d70dca31fcb76a7c55758f292655c966e1d3e517b4db8, 커밋 d5d5d92, compact=True, 반환 b74-4.3. RC4에서 False는 같은 88개의 구 선별 비교용이다. 데이터만 바꾸지 않는다.
 
 **데이터 ZIP SHA256**　`adfc0f865605a43c977d29b239fa7f55d712ce56e70b8cfb4d7e3c5bd7a47cd6`. 기존 88개를 그대로 쓴다. 데이터 버전의 rc1 표기는 정상이다. `release.json`은 코드의 policy와 데이터의 version을 따로 고정한다. Git 체크아웃 시에는 저장소 루트에 내부 데이터 ZIP만 푼다. 종합 인계 ZIP과 Git 코드를 섞지 않는다. C 서버의 프로젝트 루트에 이 폴더의 환경 설정을 복사하지 않는다.
 
 RC1으로 복귀할 때는 같은 데이터 ZIP과 원래 Gate3D_C_compact88_RC1_CODE.zip을 별도 폴더에서 사용한다. 코드 ZIP SHA256은 `01a42e6c9ce7d13fa5984c1f043e6e0951a8470c04d8af07946ac276fb694957`이다. 새 요청을 중지하고 이전 응답을 무효화한 뒤 해당 워커에서 검사한다. `compact=False`로는 정책 버전과 데이터의 일치를 복원할 수 없다.
+
+### RC2에서 바뀐 파일
+
+- 교체용 ZIP은 변경하지 않은 RC2 사본에서만 쓴다. `Gate3D_B_RC4_FINAL_overlay.zip`을 저장소 루트에 적용한다. 기존 통합본에 별도 변경이 있으면 새 폴더에서 대조한다.
+- 실행 모듈은 dajeongi_knowledge 안의 official_portable.py, official_v41.py를 교체하고 relevance.py, specificity.py를 추가한다. release.json, 모의 예제·테스트·인계 문서도 함께 사용한다. 기존 example_c41.py, pyproject.toml, uv.lock과 내부 데이터는 유지한다.
+- 독립 평가는 팀원 자료 도착과 별도 실행 승인 이후다. 현재는 위의 오프라인 계약 확인까지만 수행한다. 개발용 자료를 정답으로 전달하거나 사용자 승인 없이 모델을 호출하지 않는다.
 
 ## 2. C 서버에서의 호출
 
@@ -52,7 +81,7 @@ def lookup(index, client, on, current, rights, authorize, authorize_batch):
     record, packet = b.search(index, clauses, as_of=on, current=current,
         rights=rights, authorize=authorize, authorize_batch=authorize_batch,
         client=client, batch_size=2, compact=True)
-    if packet["version"] != "b88-4.4-compact-rc2":
+    if packet["version"] != "b88-4.4-compact-rc4":
         raise ValueError("release mismatch")
     return clauses, record, packet
 
@@ -74,7 +103,7 @@ def lookup(index, client, on, current, rights, authorize, authorize_batch):
 
 ## 3. 같은 요청 안에서만 추가 검토
 
-record는 원래 절별 rank, linked, ids, scores, priority_ids와 전체 후보 evidence다. packet은 절별 우선 ids와 그 카드만 모은 검토용이다. priority_ids와 matched_ids, unmatched_focus_indices는 단서다. 미일치가 곧 정보 부재를 뜻하지 않는다. `scope_conflict`에 포함된 근거 ID는 해당 절의 답변 생성에 사용하지 않는다. 빈 목록도 모든 적용 조건이 맞는다는 뜻은 아니다. C는 생성 전에 질문과 근거의 적용 대상·시점·조건·예외·행위 주체를 대조한다. 현재 자동 검사는 requested_year와 표에 명시된 연도 열의 충돌만 표시한다. restricted, no_candidates, check_needed와 전송 오류를 구분한다. 권한 오류나 스냅샷 불일치는 전체 중단하고 로그에 원문·인증정보를 남기지 않는다. 전송 오류를 근거 부족으로 처리하지 않는다.
+record는 원래 절별 rank, linked, ids, scores, priority_ids와 전체 후보 evidence다. packet은 절별 우선 ids와 그 카드만 모은 검토용이다. priority_ids와 matched_ids, unmatched_focus_indices는 단서다. 미일치가 곧 정보 부재를 뜻하지 않는다. `scope_conflict`에 포함된 근거 ID는 해당 절의 답변 생성에 사용하지 않는다. 빈 목록도 모든 적용 조건이 맞는다는 뜻은 아니다. C는 생성 전에 질문과 근거의 적용 대상·시점·조건·예외·행위 주체를 대조한다. 자동 표시는 명시적 연도 열과 제한된 연령·면허 구분만 다룬다. 운영 현황이나 분야 밖 요청은 C가 먼저 분류한다. 신호가 약하면 빈 우선 목록을 돌려줄 수 있다. 다른 분야로 자동 재검색하거나 보류된 전체 목록을 바로 프롬프트에 넣지 않는다. restricted, no_candidates, check_needed와 전송 오류를 구분한다. 권한 오류나 스냅샷 불일치는 전체 중단하고 로그에 원문·인증정보를 남기지 않는다. 전송 오류를 근거 부족으로 처리하지 않는다.
 
 ```python
 def inspect_extra(index, bundle, ref, key, on, current, rights):
