@@ -10,6 +10,9 @@ export type CaptureMode = 'new' | 'retake' | 'add'
 export type CameraStatus = 'off' | 'starting' | 'ready' | 'failed'
 export type RecorderStatus = 'idle' | 'preparing' | 'recording'
 
+/** 휴대폰으로 찍는 대신 파일을 쓰는 동작 */
+export interface FileActions { chooseFile: () => void; returnToPhone: () => void }
+
 /** 화면을 그리는 데 필요한 값의 모음. 개발자용 미리보기도 같은 형식을 사용합니다. */
 export interface ServiceView {
   screen: Screen
@@ -23,6 +26,8 @@ export interface ServiceView {
   cameraStatus: CameraStatus
   /** 웹캠 영상의 이미지 주소. 아직 받지 못했으면 null입니다. */
   cameraFrame: string | null
+  /** 휴대폰 대신 고른 파일을 쓰고 있는지 여부 */
+  isUsingFile: boolean
   recorderStatus: RecorderStatus
   recordingSeconds: number
   /** 음성 설명이 진행된 정도 (0~1). 긴 글을 자동으로 내릴 때 사용합니다. */

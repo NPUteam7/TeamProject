@@ -15,7 +15,7 @@ from app.services.phone_camera import (
 
 router = APIRouter(tags=["Camera"])
 
-STATIC = Path(__file__).parents[1] / "static"
+PHONE_PAGE = Path(__file__).parents[1] / "static" / "phone.html"
 
 NOT_CONNECTED = HTTPException(
     status_code=503,
@@ -29,7 +29,7 @@ NOT_CONNECTED = HTTPException(
 def get_phone_page():
 
     return FileResponse(
-        STATIC / "phone.html",
+        PHONE_PAGE,
         headers={"Cache-Control": "no-store"}
     )
 
@@ -47,16 +47,7 @@ async def receive_photo(shot_id: int, request: Request):
     phone_camera.deliver(shot_id, await request.body())
 
 
-# ── 휴대폰 대신 파일을 쓸 때 부르는 주소 ──────────
-
-@router.get("/file", include_in_schema=False)
-def get_file_page():
-
-    return FileResponse(
-        STATIC / "file.html",
-        headers={"Cache-Control": "no-store"}
-    )
-
+# ── 휴대폰 대신 파일을 쓸 때 화면이 부르는 주소 ──
 
 @router.get("/camera/file")
 def get_file_state():
@@ -82,10 +73,12 @@ async def use_file(request: Request):
     return {"pages": pages}
 
 
-@router.delete("/camera/file", status_code=204)
-def stop_file():
+@router.delete("/camera/file")
+async def stop_file():
 
     file_camera.clear()
+
+    return {"in_use": False}
 
 
 # ── 화면이 부르는 주소 ────────────────────────────

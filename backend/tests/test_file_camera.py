@@ -10,6 +10,7 @@ from PIL import Image
 from app.main import app
 from app.routers import session as session_router
 from app.schemas.photos import PhotosResponse
+from app.services import file_camera as service
 from app.services.file_camera import file_camera
 from app.services.phone_camera import phone_camera
 
@@ -77,6 +78,18 @@ def test_photo_is_large_and_preview_is_small():
     assert max(shoot()[0]) == 2800 and max(shoot("/camera/frame", "GET")[0]) == 960
 
 
+def test_screen_can_ask_while_the_file_is_being_prepared(monkeypatch):
+    client.post("/camera/file", content=pdf((1, 0, 0)))
+    make_preview, seen = service.make_preview, []
+
+    def slow(photo):
+        seen.append(is_close(shoot("/camera/frame", "GET")[1], (255, 0, 0)))      # 준비하는 동안에는 앞의 파일
+        return make_preview(photo)
+    monkeypatch.setattr(service, "make_preview", slow)
+    file_camera.load(pdf((0, 0, 1), (0, 0, 1)))
+    assert seen == [True, True] and is_close(shoot("/camera/frame", "GET")[1], (0, 0, 255))
+
+
 def test_single_page_gets_a_blank_back():
     assert client.post("/camera/file", content=pdf((1, 0, 0))).json() == {"pages": 1}
     file_camera.turn_to(1)
@@ -85,7 +98,7 @@ def test_single_page_gets_a_blank_back():
 
 def test_only_the_first_two_pages_are_kept():
     assert client.post("/camera/file", content=pdf(*[(1, 0, 0)] * 5)).json() == {"pages": 5}
-    assert len(file_camera.photos) == 2
+    assert len(file_camera.pages) == 2
 
 
 def test_photo_file_is_turned_upright_and_shrunk():
@@ -105,10 +118,6 @@ def test_unreadable_file_keeps_the_last_one():
 def test_phone_is_used_again_after_stopping():
     client.post("/camera/file", content=pdf((1, 0, 0)))
     assert client.get("/camera/file").json() == {"in_use": True}
-    assert client.delete("/camera/file").status_code == 204
+    assert client.delete("/camera/file").json() == {"in_use": False}
     assert client.get("/camera/file").json() == {"in_use": False}
     assert client.get("/camera/frame").status_code == 503
-
-
-def test_page_is_served():
-    assert "문서 파일 넣기" in client.get("/file").text

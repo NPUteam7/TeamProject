@@ -77,13 +77,13 @@ class FileCamera:
 
     def __init__(self):
 
-        self.photos: list[bytes] = []
-        self.previews: list[bytes] = []
+        # 앞면과 뒷면의 (사진, 미리보기)
+        self.pages: list[tuple[bytes, bytes]] = []
         self.page = 0
 
     @property
     def in_use(self) -> bool:
-        return bool(self.photos)
+        return bool(self.pages)
 
     # 파일에 들어 있는 전체 쪽 수를 반환한다
     def load(self, data: bytes) -> int:
@@ -102,16 +102,17 @@ class FileCamera:
         while len(photos) < PAGE_COUNT:
             photos.append(to_jpeg(Image.new("RGB", BLANK_SIZE, BLANK_COLOR)))
 
-        self.photos = photos
-        self.previews = [make_preview(photo) for photo in photos]
+        pages = [(photo, make_preview(photo)) for photo in photos]
+
+        # 화면이 계속 미리보기를 부르므로 모두 준비한 뒤 한 번에 바꾼다
         self.page = 0
+        self.pages = pages
 
         return total
 
     def clear(self):
 
-        self.photos = []
-        self.previews = []
+        self.pages = []
         self.page = 0
 
     # 화면이 다음에 찍을 쪽을 펼친다
@@ -120,10 +121,10 @@ class FileCamera:
         self.page = page if 0 <= page < PAGE_COUNT else 0
 
     def watch(self) -> bytes:
-        return self.previews[self.page]
+        return self.pages[self.page][1]
 
     def take_photo(self) -> bytes:
-        return self.photos[self.page]
+        return self.pages[self.page][0]
 
 
 file_camera = FileCamera()

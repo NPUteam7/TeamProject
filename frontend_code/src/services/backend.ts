@@ -125,6 +125,20 @@ export async function capturePhoto(signal: AbortSignal): Promise<string> {
   return toDataUrl(await response.blob())
 }
 
+/** 휴대폰 대신 PDF나 사진 파일을 쓰게 합니다. 파일의 전체 쪽 수를 반환합니다. */
+export async function loadDocumentFile(file: File, signal: AbortSignal): Promise<number> {
+  return (await request('/camera/file', { method: 'POST', body: file, signal })).pages
+}
+
+export async function isUsingDocumentFile(): Promise<boolean> {
+  return (await request('/camera/file', {})).in_use
+}
+
+/** 다시 휴대폰으로 찍습니다. */
+export async function stopDocumentFile(signal: AbortSignal): Promise<void> {
+  await request('/camera/file', { method: 'DELETE', signal })
+}
+
 export async function startRecording(connection: RecordingConnection): Promise<void> {
   // TODO: 녹음 시작 요청. 말소리가 들리면 connection.onVoice 실행
   return (await getTestBackend()).startRecording(connection)

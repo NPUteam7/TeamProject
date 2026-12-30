@@ -8,6 +8,9 @@ import type { DeviceLocation } from '../types/devices'
 /** 카메라. 'backend'는 USB로 연결한 휴대폰의 카메라 페이지, 'laptop'은 노트북에 연결한 웹캠입니다. */
 export const CAMERA_LOCATION: DeviceLocation = 'backend'
 
+/** 촬영 화면에 'PDF 넣기' 버튼을 보일지 정합니다. 휴대폰으로 찍는 대신 파일로 확인할 때 씁니다. CAMERA_LOCATION이 'backend'일 때만 보입니다. */
+export const SHOW_FILE_BUTTON = true
+
 /** 마이크 */
 export const MICROPHONE_LOCATION: DeviceLocation = 'laptop'
 

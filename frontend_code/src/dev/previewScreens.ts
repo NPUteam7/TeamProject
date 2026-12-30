@@ -11,6 +11,7 @@ const defaultView: ServiceView = {
   message: '',
   cameraStatus: 'off',
   cameraFrame: null,
+  isUsingFile: false,
   recorderStatus: 'idle',
   recordingSeconds: 0,
   speechProgress: 0,

@@ -1,9 +1,13 @@
 import { useRef, useState } from 'react'
 import { isButtonEnabled } from '../config/buttons'
 import { captureGuides, messages } from '../config/messages'
-import { BUTTON_COOLDOWN_MS } from '../config/settings'
-import { analyzeDocument, answerQuestion, BackendGuideError, BackendNotConnectedError, endSession } from '../services/backend'
+import { BUTTON_COOLDOWN_MS, CAMERA_LOCATION, SHOW_FILE_BUTTON } from '../config/settings'
+import {
+  analyzeDocument, answerQuestion, BackendGuideError, BackendNotConnectedError, endSession,
+  isUsingDocumentFile, isUsingTestData, loadDocumentFile, stopDocumentFile,
+} from '../services/backend'
 import { cameraDevice } from '../services/devices'
+import { pickFile } from '../services/laptop/filePicker'
 import type { Explanation } from '../types/backend'
 import type { ButtonNumber, CaptureMode, Screen, ServiceView } from '../types/service'
 import { useBackendRequest } from './useBackendRequest'
@@ -17,6 +21,9 @@ interface CaptureTarget { mode: CaptureMode; photoIndex: number }
 
 const newDocumentTarget: CaptureTarget = { mode: 'new', photoIndex: 0 }
 
+/** 파일은 백엔드가 카메라 대신 보여 주므로 카메라가 백엔드 쪽일 때만 쓸 수 있습니다. */
+const canUseFile = SHOW_FILE_BUTTON && CAMERA_LOCATION === 'backend' && !isUsingTestData
+
 /** 화면 이동과 버튼 동작을 관리하는 서비스의 중심 */
 export function useDajeongService() {
   const [screen, setScreen] = useState<Screen>('home')
@@ -25,6 +32,8 @@ export function useDajeongService() {
   /** 가장 최근의 요약 또는 답변. 다시 듣기 버튼이 이 내용을 읽습니다. */
   const [explanation, setExplanation] = useState<(Explanation & { screen: 'summary' | 'answer' }) | null>(null)
   const [message, setMessage] = useState('')
+  const [isUsingFile, setIsUsingFile] = useState(false)
+  const [isPickingFile, setIsPickingFile] = useState(false)
   /** 버튼을 누른 횟수. 바뀔 때마다 미사용 타이머가 다시 시작됩니다. */
   const [activityCount, setActivityCount] = useState(0)
   const lastPressTimeRef = useRef(0)
@@ -61,6 +70,7 @@ export function useDajeongService() {
     setCaptureTarget(target)
     setScreen('capture')
     announce(displayText, speechText)
+    if (canUseFile) void isUsingDocumentFile().then(setIsUsingFile, () => {})
     const result = await camera.start(() => announce(messages.cameraFailed))
     if (result.status === 'failed') announce(getErrorMessage(result.error, messages.cameraFailed))
   }
@@ -109,6 +119,30 @@ export function useDajeongService() {
       const photoIndex = documentPhotos[result.photoIndex] ? result.photoIndex : lastIndex
       void openCapture({ mode: 'retake', photoIndex }, result.displayText, result.speechText)
     }
+  }
+
+  // ── 휴대폰 대신 파일 쓰기 ───────────────────────────
+
+  /** 고른 파일을 카메라 대신 보여 주고 앞면부터 다시 찍습니다. */
+  async function chooseFile() {
+    if (isPickingFile) return
+    setIsPickingFile(true)
+    const file = await pickFile('.pdf,image/jpeg,image/png')
+    setIsPickingFile(false)
+    if (!file) return
+    const response = await backend.run(signal => loadDocumentFile(file, signal))
+    if (response.status === 'failed') announce(getErrorMessage(response.error, messages.fileFailed))
+    if (response.status === 'done') {
+      setPhotos([])
+      void openCapture(newDocumentTarget, response.value > 2 ? messages.fileReadyFirstTwo : messages.fileReady)
+    }
+  }
+
+  /** 파일을 그만 쓰고 휴대폰으로 앞면부터 다시 찍습니다. */
+  async function returnToPhone() {
+    const response = await backend.run(stopDocumentFile)
+    if (response.status === 'failed') announce(getErrorMessage(response.error, messages.cameraFailed))
+    if (response.status === 'done') startNewDocument()
   }
 
   // ── 질문과 답변 ──────────────────────────────────
@@ -177,7 +211,7 @@ export function useDajeongService() {
 
   // 녹음 중에는 useRecorder의 무음 시간을 사용하고, 마이크 허용을 기다릴 때만 이 타이머를 씁니다.
   const isWaitingForUser = ['capture', 'summary', 'answer'].includes(screen) || recorder.status === 'preparing'
-  useIdleTimer({ isActive: isWaitingForUser && !speech.isSpeaking, activityCount, onTimeout: resetToHome })
+  useIdleTimer({ isActive: isWaitingForUser && !speech.isSpeaking && !isPickingFile, activityCount, onTimeout: resetToHome })
 
   const view: ServiceView = {
     screen,
@@ -187,13 +221,14 @@ export function useDajeongService() {
     message,
     cameraStatus: camera.status,
     cameraFrame: camera.frame,
+    isUsingFile,
     recorderStatus: recorder.status,
     recordingSeconds: recorder.elapsedSeconds,
     speechProgress: speech.progress,
     speechFailed: speech.hasFailed,
   }
 
-  return { view, pressButton }
+  return { view, pressButton, fileActions: canUseFile ? { chooseFile, returnToPhone } : undefined }
 }
 
 function getErrorMessage(error: unknown, defaultMessage: string) {
