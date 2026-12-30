@@ -5,11 +5,17 @@ from dataclasses import dataclass
 
 from PIL import Image
 
-from ocr.classify import classify
+from ocr.classify import classify, compact
 from ocr.image_input import check_photo
 from ocr.masking import MaskingError, leaks, mask_pages, tilt
 
 MAX_TILT = 5    # 이보다 많이 기울면(도) 다시 찍는다. 카메라를 고정하므로 큰 각도는 읽지 않는다. 임시값
+
+
+def is_sideways(lines) -> bool:
+    """긴 글이 대부분 세로로 서 있으면 문서가 옆으로 누운 것이다. 그대로 읽으면 몇 분이 걸려도 끝나지 않는다."""
+    boxes = [line.box for line in lines if len(compact(line.text)) >= 4]
+    return sum(y2 - y1 > 1.5 * (x2 - x1) for x1, y1, x2, y2 in boxes) * 2 > len(boxes)
 
 
 @dataclass(frozen=True)
@@ -34,7 +40,7 @@ def prepare(photos, read_lines=None) -> Prepared:
         if reason := check_photo(photo):
             return Prepared(reason, number)
         lines = read_lines(photo)
-        if abs(math.degrees(tilt(lines))) > MAX_TILT:
+        if is_sideways(lines) or abs(math.degrees(tilt(lines))) > MAX_TILT:
             return Prepared("tilted", number)
         pages.append((photo, lines))
         form = form or classify([lines])

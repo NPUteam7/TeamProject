@@ -5,6 +5,7 @@ from PIL import Image
 
 from ocr.classify import classify, load_forms
 from ocr.masking import MaskingError, OcrLine, leaks, mask_pages, straighten
+from ocr.prepare import is_sideways
 
 FORM = next(f for f in load_forms() if f["doc_category"] == "license")
 
@@ -108,3 +109,19 @@ def test_classify():
     assert classify([front(), BACK])["doc_category"] == "license"
     assert classify([[line("전기요금 고지서", 0, 0)]]) is None
     assert classify([BACK]) is None
+
+
+def test_classify_old_license_form():
+    """2017년 양식은 칸 구성이 달라서 따로 알아본다."""
+    old = classify([front() + [line("근무시간", 60, 460)]])
+    assert old["doc_category"] == "license" and len(old["pages"]) == 1
+    assert "근무시간" in [s["name"] for s in old["pages"][0]["sections"]]
+    assert len(classify([front()])["pages"]) == 2
+
+
+def test_sideways_page_is_found():
+    lines = front()
+    turned = [OcrLine(l.text, tuple((800 - y, x) for x, y in l.points)) for l in lines]
+    assert is_sideways(turned)
+    assert not is_sideways(lines)
+    assert not is_sideways([])

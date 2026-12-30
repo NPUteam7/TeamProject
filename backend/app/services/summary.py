@@ -546,7 +546,10 @@ def summarize_document(
 
     if unclear_sections:
 
-        unclear_text = ", ".join(unclear_sections)
+        # "방문 접수 > 준비물"의 기호는 소리 내어 읽지 않게 뺀다
+        unclear_text = ", ".join(
+            section.replace(" > ", " ") for section in unclear_sections
+        )
 
         speech_text += (
             f" {unclear_text}에는 읽지 못한 부분이 있으니 "

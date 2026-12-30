@@ -8,7 +8,7 @@ from ocr.decision import decide
 from ocr.masking import OcrLine
 from ocr.reader import read_pages
 from ocr.schema import BLANK, RecognitionResult
-from ocr.structure import Entry, make_prompt, make_schema, parse_answer, _fill_merged
+from ocr.structure import Entry, find_year, make_prompt, make_schema, parse_answer, _fill_merged
 from ocr.vlm_client import CHECKER, ServerError, parse_json
 from tests.fake_server import ANSWER, FakeServer
 
@@ -366,3 +366,22 @@ def test_misread_region_is_not_confirmed(who):
     section = [i for i in result.document.items if i.section == "준비물 > 관련 유의사항"]
     assert not any("공양" in i.text for i in section if i.status == "ok")
     assert any(i.status == "unclear" for i in section)
+
+
+@pytest.mark.parametrize("text,year,want", [
+    ("적성검사기간은 2017. 04. 26 부터", 2017, 2017),
+    ("2017-04-26까지", 2017, 2017),
+    ("2023년은 적성검사기간입니다", 2023, 2023),
+    ("적성검사기간은 2017. 04. 26 부터", 2026, None),     # 모델이 지어낸 연도
+    ("문의 1577-2017, 수수료 2017원", 2017, None),        # 연도가 아닌 숫자
+])
+def test_year_needs_a_date_in_the_text(text, year, want):
+    assert find_year([{"year": year}], [{"글": [Entry(text)]}]) == want
+
+
+def test_section_written_in_pieces_is_joined():
+    def read(*pieces):
+        answer = {"sections": [{"name": "글", "texts": list(texts)} for texts in pieces]}
+        return [e.text for e in parse_answer(FORM, [TEXT], answer)["글"]]
+    assert read(["가 문장"], ["나 문장", "다 문장"]) == ["가 문장", "나 문장", "다 문장"]
+    assert read(["가 문장"], ["가 문장"], ["가 문장"]) == ["가 문장"], "똑같이 되풀이한 것은 한 번만 쓴다"

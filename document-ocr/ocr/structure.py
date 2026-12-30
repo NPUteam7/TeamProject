@@ -229,7 +229,11 @@ def parse_answer(form: dict, sections: list[dict], answer: dict) -> dict[str, li
     given = {}
     for item in raw if isinstance(raw, list) else []:
         if isinstance(item, dict) and isinstance(item.get("name"), str):
-            given.setdefault(compact(item["name"]), item)
+            before = given.setdefault(compact(item["name"]), item)
+            # 한 구역을 여러 번 나눠 적었으면 이어 붙인다. 똑같이 되풀이한 것은 뺀다.
+            texts, more = before.get("texts"), item.get("texts")
+            if before is not item and isinstance(texts, list) and isinstance(more, list) and more != texts[-len(more):]:
+                given[compact(item["name"])] = dict(before, texts=texts + more)
     result = {}
     for section in sections:
         item = given.get(compact(section["name"]), {})
@@ -245,6 +249,8 @@ def find_year(answers: list[dict], readings: list[dict[str, list[Entry]]]) -> in
     text = compact(" ".join(e.text for r in readings for entries in r.values() for e in entries))
     for answer in answers:
         year = answer.get("year")
-        if isinstance(year, int) and 1900 <= year <= 2100 and f"{year}년" in text:
+        # "2017년"처럼 적기도 하고 "2017. 04. 26"처럼 적기도 한다.
+        if isinstance(year, int) and 1900 <= year <= 2100 and re.search(
+                rf"(?<!\d){year}(?:년|[.\-/]\d{{1,2}}[.\-/]\d)", text):
             return year
     return None
