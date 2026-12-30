@@ -23,6 +23,12 @@ DOMAINS = {
     "health_checkup": "health_screening"
 }
 
+TOPICS = {
+    "license": "운전면허",
+    "pension": "기초연금",
+    "health_checkup": "건강검진"
+}
+
 
 # 공식 자료를 메모리에 한 번만 올린다. b_official/data가 없으면 오류가 난다
 @lru_cache
@@ -55,6 +61,10 @@ def search_official(
     index = load_index()
     domain = DOMAINS[doc_category]
 
+    # "수수료가 얼마예요?"처럼 짧은 질문은 엉뚱한 자료가 나오므로
+    # 분야 이름을 붙인 질문으로도 한 번에 함께 찾는다
+    queries = [question, f"{TOPICS[doc_category]} {question}"]
+
     with httpx.Client(
         base_url=BASE_URL,
         headers={"Authorization": f"Bearer {NPU_API_KEY}"},
@@ -64,22 +74,31 @@ def search_official(
         record, packet = b_search.search(
             index,
             # focus를 빼면 B의 코드가 멈추므로 빈 목록을 넣는다
-            [dict(ref="q", domain=domain, query=question, focus=[])],
+            [
+                dict(ref=f"q{i}", domain=domain, query=query, focus=[])
+                for i, query in enumerate(queries)
+            ],
             as_of=date.today(),
             current=is_current,
             rights=lambda key: key in index.cards,
             authorize=lambda row: (
                 row["domain"] == domain
-                and row["clause"] == question
+                and row["clause"] in queries
             ),
             authorize_batch=lambda request: (
-                request["body"] == {"model": MODEL, "input": [question]}
+                request["body"] == {"model": MODEL, "input": queries}
             ),
             client=client,
+            batch_size=len(queries),
             compact=True
         )
 
-    scores = record["clauses"][0].get("scores", {})
+    # 두 질문에 모두 나온 자료는 높은 점수를 쓴다
+    scores = {}
+
+    for clause in record["clauses"]:
+        for key, score in clause.get("scores", {}).items():
+            scores[key] = max(score, scores.get(key, score))
 
     return [
         RetrievedChunk(

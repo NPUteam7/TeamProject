@@ -3,9 +3,12 @@ import re
 
 from decimal import Decimal
 
+from app.schemas.document import DocumentItem
+
 from app.services.date_validation import (
     KOREAN_DATE_PATTERN,
     NUMERIC_DATE_PATTERN,
+    extract_dates,
     find_unsupported_dates
 )
 
@@ -14,7 +17,7 @@ NUMERIC_PATTERN = re.compile(
     r"(?P<number>\d[\d,]*(?:\.\d+)?)"
     r"\s*"
     r"(?P<unit>개월|시간|년도|년|월|일|세|살|분|"
-    r"초|종|회|번|명|장|개|%)"
+    r"초|종|회|번|명|장|매|개|%)"
 )
 
 
@@ -53,6 +56,16 @@ def extract_numeric_values(
     # 법 조문의 "100분의 20"은 20%와 같음
     text = re.sub(r"100분의\s*(\d+)", r"\1%", text)
 
+    # "54, 60, 66세"는 54세, 60세, 66세와 같음
+    text = re.sub(
+        r"(\d{1,3})(?=(?:\s*[,·]\s*\d{1,3})+\s*세)",
+        r"\1세",
+        text
+    )
+
+    # "07:30"은 7시 30분과 같음
+    text = re.sub(r"(\d{1,2}):(\d{2})(?!\d)", r"\1시 \2분", text)
+
     for match in MONEY_PATTERN.finditer(text):
 
         parts = [
@@ -83,9 +96,20 @@ def extract_numeric_values(
         elif unit == "살":
             unit = "세"
 
+        elif unit == "매":
+            unit = "장"
+
         values.add((number, unit))
 
     return values
+
+
+def extract_prices(text: str) -> set[tuple[Decimal, str]]:
+
+    return {
+        value for value in extract_numeric_values(text)
+        if value[1] == "원"
+    }
 
 
 # 일반 수치 및 날짜 통합 검증
@@ -116,6 +140,13 @@ def find_unsupported_values(
     evidence_values = extract_numeric_values(
         evidence_without_dates
     )
+
+    # "2026년 12월 31일까지"가 근거면 "2026년"만 말해도 허용
+    evidence_values |= {
+        (Decimal(year), "년")
+        for year, _, _ in extract_dates(evidence_text)
+        if year is not None
+    }
 
     # 3. 근거에 없는 일반 수치 확인
     unsupported_values = (
@@ -154,3 +185,20 @@ def find_unsupported_values(
 
     # 5. 최종 검증 결과 반환
     return unsupported_values
+
+
+# 인용한 항목의 적용 대상과 구역 이름도 근거로 함께 사용
+def build_evidence_text(
+    items: list[DocumentItem],
+    doc_year: int | None = None
+) -> str:
+
+    lines = [
+        " ".join([*item.applies_to, item.section, item.text])
+        for item in items
+    ]
+
+    if doc_year is not None:
+        lines.append(f"{doc_year}년")
+
+    return "\n".join(lines)

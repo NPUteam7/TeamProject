@@ -11,7 +11,7 @@ from app.main import app
 from app.schemas.document import Document
 from app.schemas.rag import RetrievedChunk
 from app.schemas.summary import SummaryResponse
-from app.services import chat, question
+from app.services import chat, grounding, question
 from app.services.session import create_session, save_document, sessions
 
 EXAMPLE = Path(__file__).parents[2] / "document-ocr" / "examples" / "basic_pension.json"
@@ -25,6 +25,10 @@ NEWS = RetrievedChunk(
     agency="보건복지부", text="서류는 추후 제출할 수 있다.", source_type="official", source_url="https://news", score=0.5)
 
 
+def judge(verdict, claim="문장"):
+    return json.dumps({"checks": [{"claim": claim, "quote": "", "verdict": verdict}]})
+
+
 def answer(text, *ids, status="success"):
     return json.dumps({"status": status, "answer": text, "source_ids": list(ids)})
 
@@ -32,7 +36,7 @@ def answer(text, *ids, status="success"):
 @pytest.fixture
 def talk(monkeypatch):
     """가짜 검색과 가짜 모델. 무엇을 검색하고 모델에 무엇을 줬는지 기록한다."""
-    log = SimpleNamespace(chunks=[LAW, NEWS], answers=[], searched=[], given=[], heard="")
+    log = SimpleNamespace(chunks=[LAW, NEWS], answers=[], searched=[], given=[], heard="", verdicts=[])
 
     def search(text, category, is_current):
         log.searched.append((text, category, is_current()))
@@ -42,11 +46,13 @@ def talk(monkeypatch):
 
     def generate(messages):
         log.given.append(json.loads(messages[1]["content"]))
+        log.last = messages[-1]["content"]
         reply = log.answers.pop(0)
         return reply() if callable(reply) else reply
 
     monkeypatch.setattr(chat, "search_official", search)
     monkeypatch.setattr(chat, "generate_answer", generate)
+    monkeypatch.setattr(grounding, "generate_answer", lambda *_: log.verdicts.pop(0) if log.verdicts else judge("일치"))
     monkeypatch.setattr(question.stt, "transcribe", lambda audio: log.heard)
     document = Document.model_validate(json.loads(EXAMPLE.read_text(encoding="utf-8"))["document"])
     session = create_session()
@@ -95,7 +101,7 @@ def test_relative_year_is_searched_as_a_number(talk):
 
 
 def test_wrong_number_is_never_shown(talk):
-    talk.answers = [answer("매월 20일에 들어옵니다.", "PE-R9")] * 2
+    talk.answers = [answer("매월 20일에 들어옵니다.", "PE-R9")] * 3
     body = talk.ask("며칠에 들어와요?").json()
     assert body["status"] == "validation_failed" and "20일" not in body["display_text"] and not body["sources"]
 
@@ -104,6 +110,36 @@ def test_unknown_source_is_refused(talk):
     talk.answers = [answer("됩니다.", "made-up"), answer("매월 25일입니다.", "PE-R9")]
     assert talk.ask("며칠이에요?").json()["status"] == "success"
     assert len(talk.given) == 2, "근거가 없는 답은 버리고 한 번 다시 만든다"
+
+
+def test_made_up_words_are_refused_and_the_reason_is_given(talk):
+    talk.answers = [answer("예약은 필요 없습니다.", "PE-R9"), answer("모름", status="no_evidence")]
+    talk.verdicts = [judge("없음", "예약은 필요 없습니다.")]
+    assert talk.ask("예약해야 돼요?").json()["status"] == "no_evidence"
+    talk.answers, talk.verdicts = [answer("예약은 필요 없습니다.", "PE-R9")] * 3, [judge("반대", "예약은 필요 없습니다.")] * 3
+    assert talk.ask("예약해야 돼요?").json()["status"] == "validation_failed"
+    assert "예약은 필요 없습니다." in talk.last
+
+
+def test_introduction_is_not_a_claim(talk):
+    talk.answers = [answer("매월 25일입니다.", "PE-R9")]
+    talk.verdicts = [judge("없음", "준비물은 면허 종류에 따라 다릅니다.")]
+    assert talk.ask("뭐가 필요해요?").json()["status"] == "success"
+
+
+def test_broken_check_does_not_let_the_answer_through(talk):
+    talk.answers, talk.verdicts = [answer("매월 25일입니다.", "PE-R9")], ["깨진 답"]
+    assert talk.ask("며칠이에요?").json()["status"] == "generation_failed"
+
+
+def test_old_price_is_replaced_by_the_official_one(talk):
+    sessions[talk.id].document.doc_year = 2023
+    talk.answers = [answer("월 최대 349,700원입니다.", "p1-05")]
+    assert "2023년 안내문에 적힌 것" in talk.ask("얼마예요?").json()["speech_text"], "공식 금액이 없으면 다를 수 있다고 알린다"
+    talk.chunks = [LAW.model_copy(update={"text": "월 최대 360,000원을 준다."})]
+    talk.answers = [answer("월 최대 360,000원입니다.", "PE-R9")]
+    assert "2023년" not in talk.ask("얼마예요?").json()["speech_text"]
+    assert not any("원" in i["text"] and "349,700" in i["text"] for i in talk.given[-1]["document_items"])
 
 
 def test_no_evidence(talk):

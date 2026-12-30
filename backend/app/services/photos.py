@@ -91,29 +91,26 @@ def process_photos(
         Document.model_validate(result.document.model_dump())
     )
 
-    # 검증에 걸리면 한 번만 다시 요약
-    for _ in range(2):
+    if result.document.doc_category == "license":
 
-        if result.document.doc_category == "license":
+        # 면허 종류는 묻지 않기로 했으므로 종류별로 나눠 안내
+        summary = session_service.set_license_and_summarize(
+            session_id,
+            "모름"
+        )
 
-            # 면허 종류는 묻지 않기로 했으므로 종류별로 나눠 안내
-            summary = session_service.set_license_and_summarize(
-                session_id,
-                "모름"
-            )
+    else:
 
-        else:
+        summary = session_service.generate_session_summary(
+            session_id
+        )
 
-            summary = session_service.generate_session_summary(
-                session_id
-            )
+    if summary.status == "success":
 
-        if summary.status == "success":
-
-            return PhotosResponse(
-                status="complete",
-                display_text=summary.display_text,
-                speech_text=summary.speech_text
-            )
+        return PhotosResponse(
+            status="complete",
+            display_text=summary.display_text,
+            speech_text=summary.speech_text
+        )
 
     raise SummaryFailedError(summary.status)

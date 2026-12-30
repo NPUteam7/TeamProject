@@ -74,7 +74,8 @@ def validate_answer(
         and result.source_ids
     ):
         raise AnswerValidationError(
-            "근거 부족 응답의 형식이 올바르지 않습니다."
+            "근거가 있으면 success로 답하고, "
+            "없으면 source_ids를 비우세요."
         )
 
     # 8. 중복 근거 ID 제거
@@ -127,52 +128,37 @@ def validate_summary(
             "요약 형식이 올바르지 않습니다."
         ) from e
 
-    # 4. 제목 및 음성 안내 검사
+    # 4. 제목 검사
     if not result.display_title.strip():
 
         raise AnswerValidationError(
             "화면 제목이 비어 있습니다."
         )
 
-    if not result.speech_text.strip():
-
-        raise AnswerValidationError(
-            "음성 안내 내용이 비어 있습니다."
-        )
-
     allowed_ids = set(valid_source_ids)
 
-    # 5. 전체 요약 근거 검사
-    if not result.source_ids:
-
-        raise AnswerValidationError(
-            "요약에 근거가 없습니다."
+    # 5. 화면 항목과 음성 문장 검사
+    for text, item in [
+        *(
+            (item.label.strip() and item.value.strip(), item)
+            for item in result.display_items
+        ),
+        *(
+            (item.text.strip(), item)
+            for item in result.speech_items
         )
+    ]:
 
-    if not set(result.source_ids).issubset(
-        allowed_ids
-    ):
-
-        raise AnswerValidationError(
-            "유효하지 않은 요약 근거 ID입니다."
-        )
-
-    # 6. 개별 화면 항목 검사
-    for item in result.display_items:
-
-        if (
-            not item.label.strip()
-            or not item.value.strip()
-        ):
+        if not text:
 
             raise AnswerValidationError(
-                "화면 출력 항목이 비어 있습니다."
+                "화면 항목이나 음성 문장이 비어 있습니다."
             )
 
         if not item.source_ids:
 
             raise AnswerValidationError(
-                "화면 출력 항목에 근거가 없습니다."
+                "화면 항목이나 음성 문장에 근거가 없습니다."
             )
 
         if not set(item.source_ids).issubset(
@@ -180,24 +166,11 @@ def validate_summary(
         ):
 
             raise AnswerValidationError(
-                "유효하지 않은 화면 항목 근거 ID입니다."
-            )
-
-        if not set(item.source_ids).issubset(
-            set(result.source_ids)
-        ):
-
-            raise AnswerValidationError(
-                "화면 항목과 전체 요약의 근거가 일치하지 않습니다."
+                "유효하지 않은 근거 ID입니다."
             )
 
         item.source_ids = list(
             dict.fromkeys(item.source_ids)
         )
-
-    # 7. 중복 근거 제거
-    result.source_ids = list(
-        dict.fromkeys(result.source_ids)
-    )
 
     return result

@@ -35,6 +35,8 @@ py -3.12 -m venv .venv
 ```powershell
 .venv\Scripts\python -m pytest tests
 .venv\Scripts\python evaluate_answers.py pension evaluation\pension-result.md
+.venv\Scripts\python evaluate_answers.py license evaluation\license-result.md
+.venv\Scripts\python evaluate_answers.py health_checkup evaluation\health_checkup-result.md
 ```
 
-첫 번째는 모델 없이 돌아간다. 두 번째는 실제 모델에 질문 20개를 묻고 채점한다. 검색이나 답변을 고치면 두 번째도 다시 돌려 결과를 비교한다.
+첫 번째는 모델 없이 돌아간다. 나머지는 분야마다 실제 모델에 질문 20개를 묻고 채점한다. 검색이나 답변을 고치면 세 분야를 모두 다시 돌려 결과를 비교한다.

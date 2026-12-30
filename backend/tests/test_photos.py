@@ -42,7 +42,8 @@ def flow(monkeypatch):
             raise result
         return result
 
-    def generate(_):
+    def generate(messages, schema):
+        log.given = messages
         log.asked += 1
         return log.answers.pop(0)
 
@@ -55,7 +56,7 @@ def flow(monkeypatch):
 
 def answer(speech, source="p1-05"):
     return json.dumps({
-        "display_title": "기초연금 안내", "speech_text": speech, "source_ids": [source],
+        "display_title": "기초연금 안내", "speech_items": [{"text": speech, "source_ids": [source]}],
         "display_items": [{"label": "지급액", "value": "월 최대 349,700원", "source_ids": [source]}]})
 
 
@@ -79,6 +80,7 @@ def test_two_photos_give_a_summary(flow):
 def test_wrong_amount_is_summarized_again(flow):
     flow.results, flow.answers = [example("basic_pension.json")], [WRONG, GOOD]
     assert "34만 9,700원" in flow.send(PHOTO, PHOTO).json()["speech_text"]
+    assert "359700원" in flow.given[-1]["content"], "막힌 이유를 모델에게 알려 준다"
 
 
 def test_wrong_amount_is_never_shown(flow):

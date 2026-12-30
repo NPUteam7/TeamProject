@@ -16,6 +16,16 @@ class DisplayItem(BaseModel):
     )
 
 
+# 음성으로 읽을 문장 하나
+class SpeechItem(BaseModel):
+
+    text: str = Field(min_length=1)
+
+    source_ids: list[str] = Field(
+        default_factory=list
+    )
+
+
 # LLM이 생성하는 구조화된 요약
 class GeneratedSummary(BaseModel):
 
@@ -25,9 +35,9 @@ class GeneratedSummary(BaseModel):
         min_length=1
     )
 
-    speech_text: str = Field(min_length=1)
-
-    source_ids: list[str]
+    speech_items: list[SpeechItem] = Field(
+        min_length=1
+    )
 
 
 # 백엔드가 최종 반환하는 요약

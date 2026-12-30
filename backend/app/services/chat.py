@@ -5,11 +5,15 @@ import re
 from datetime import date
 
 from app.schemas.chat import ChatResponse, Source
-from app.schemas.document import DocumentItem
+from app.schemas.document import Document, DocumentItem
 from app.schemas.rag import RetrievedChunk
 from app.schemas.session import ChatMessage
 
 from app.services.npu import generate_answer
+
+from app.services.numeric_validation import (
+    extract_prices
+)
 
 from app.services.rag import search_official
 
@@ -25,13 +29,15 @@ from app.services.validation import (
     AnswerValidationError
 )
 
-from app.services.numeric_validation import (
-    find_unsupported_values
+from app.services.condition_validation import (
+    describe_target,
+    detailed_targets,
+    find_problems
 )
 
-from app.services.condition_validation import (
-    find_license_condition_errors
-)
+from app.services.grounding import find_ungrounded_claims
+
+from app.services.summary import build_old_notice
 
 
 NO_EVIDENCE_ANSWER = (
@@ -58,6 +64,24 @@ GENERATION_FAILED_ANSWER = (
     "현재 답변을 생성하기 어렵습니다. "
     "잠시 후 다시 질문해 주세요."
 )
+
+# 답변을 다시 만드는 횟수를 포함한 최대 생성 횟수
+MAX_ATTEMPTS = 3
+
+OLD_PRICE_NOTICE = (
+    " 이 금액은 {year}년 안내문에 적힌 것이라 지금과 다를 수 있어요."
+)
+
+
+RETRY_PROMPT = """
+답변이 검증을 통과하지 못했습니다.
+
+{problems}
+
+답변이 맞다면 빠뜨린 근거를 source_ids에 추가하고,
+틀렸다면 근거에 맞게 고쳐서 전체 JSON을 다시 작성하세요.
+질문에 직접 답이 되는 근거가 없으면 no_evidence를 반환하세요.
+"""
 
 
 CHAT_SYSTEM_PROMPT = """
@@ -92,6 +116,10 @@ CHAT_SYSTEM_PROMPT = """
 19. 사용자가 잘못된 금액, 날짜, 수량을 질문하더라도
     해당 수치를 답변에서 반복하지 마세요.
 20. 근거에서 확인된 정확한 수치만 안내하세요.
+    질문은 말소리를 글자로 바꾼 것이라 잘못 적힌 말이 있습니다.
+    document_items에 발음이 비슷한 말이 있으면 그 말로 이해하고,
+    무엇에 대한 답인지 답변에 분명히 쓰세요.
+    예: "바남검사도 받아요" → "간암 검사도 받아요"
 21. 금액, 날짜, 수량은 아라비아 숫자로 표현하세요.
 
 [근거 사용 규칙]
@@ -106,17 +134,32 @@ CHAT_SYSTEM_PROMPT = """
    질문에 직접 답이 되는 자료만 사용하세요.
 5. 질문에 직접 답이 되는 내용이 없으면 no_evidence를 반환하세요.
    주제가 비슷한 다른 내용으로 대신 답하지 마세요.
+   근거에 적혀 있지 않다는 이유로 "필요 없다", "안 된다"고
+   말하지 마세요. 이때도 no_evidence를 반환하세요.
 6. 법 조문의 어려운 말은 쉬운 말로 바꾸되
    금액, 날짜, 조건, 예외는 바꾸지 마세요.
+   "과태료"를 "벌금"으로 바꾸지 마세요.
 7. 답변에 법 이름, 조항 번호, 근거 ID를 쓰지 마세요.
    출처는 화면에 따로 표시됩니다.
+8. doc_year가 올해보다 앞이면 안내문에 적힌 기간은
+   이미 지난 것입니다. 지금의 기간처럼 말하지 마세요.
+9. 질문하는 사람은 대부분 65세 이상입니다. 나이에 따라
+   내용이 다르면 65세 이상에 해당하는 내용을 먼저 말하고
+   빠뜨리지 마세요.
+
+[건강검진 규칙]
+
+1. 대상여부가 "해당없음"인 검진을 물으면
+   올해 대상이 아니라고 먼저 답하세요.
+2. 검진 전 식사를 물으면 검사 하나가 아니라
+   식사와 관련된 근거를 모두 확인해서 답하세요.
 
 [기초연금 금액 규칙]
 
 1. 부부가구의 지급액과 선정기준액은 두 사람을 합한 금액입니다.
-   한 사람이 각각 받는 금액처럼 말하지 마세요.
-2. 부부가구 지급액은 부부 감액이 이미 적용된 금액입니다.
-   그 금액에서 다시 깎인다고 말하지 마세요.
+   한 사람이 각각 받는 금액이 아닙니다.
+2. 부부가구 지급액은 부부 감액이 이미 끝난 금액입니다.
+   감액을 물으면 official_items에 있는 감액 비율을 말하세요.
 
 [운전면허 적용 조건 규칙]
 
@@ -132,6 +175,12 @@ CHAT_SYSTEM_PROMPT = """
    근거가 부족하면 no_evidence를 반환하세요.
 9. 면허 종류를 모르는 경우 공통 정보와 면허별 정보는
    가능한 별도 문장으로 설명하세요.
+10. "1종·2종 상관없이"라고 적힌 내용은 한 종류에만
+    해당하는 것처럼 말하지 말고 별도 문장으로 설명하세요.
+11. "운전면허증(분실 시 신분증)"은 면허증을 잃어버렸을 때만
+    신분증을 가져온다는 뜻입니다. 둘 다 준비하라고 하지 마세요.
+12. 연기를 설명할 때는 연기를 신청하는 때와
+    적성검사를 받는 때를 나누어 말하세요.
 
 [잘못된 수치 정정 예시]
 
@@ -235,11 +284,11 @@ def build_sources(
 
 # 생성된 답변의 근거, 수치, 면허 조건을 확인한다
 def check_answer(
+    question: str,
     raw_answer: str,
     evidence_items: list[DocumentItem],
-    doc_year: int | None,
-    license_type: str | None,
-    is_license: bool
+    document: Document,
+    license_type: str | None
 ) -> tuple[str, str, list[str]]:
 
     # 1. JSON 형식 및 근거 ID 검증
@@ -261,36 +310,39 @@ def check_answer(
         if item.id in result.source_ids
     ]
 
-    evidence_text = "\n".join([
-        *(
-            " ".join([*item.applies_to, item.section, item.text])
-            for item in cited_items
-        ),
-        f"{doc_year}년" if doc_year is not None else ""
-    ])
-
-    # 3. 일반 수치 및 날짜 검증
-    unsupported_values = find_unsupported_values(
-        generated_text=answer,
-        evidence_text=evidence_text
+    # 3. 수치, 날짜, 적용 조건 검증
+    problems = find_problems(
+        text=answer,
+        cited_items=cited_items,
+        document=document,
+        license_type=license_type
     )
 
-    if unsupported_values:
-        raise AnswerValidationError(
-            "답변에 근거가 확인되지 않은 "
-            "수치 또는 날짜가 있습니다."
+    # 4. 수치가 맞으면 문장 내용도 근거와 비교
+    if not problems:
+
+        problems = find_ungrounded_claims(
+            question=question,
+            answer=answer,
+            cited_items=cited_items
         )
 
-    # 4. 운전면허 적용 조건 검증
-    if is_license and find_license_condition_errors(
-        generated_text=answer,
-        cited_items=cited_items,
-        selected_license=license_type
+    if problems:
+        raise AnswerValidationError("\n".join(problems))
+
+    # 사진 규격의 "탈모"를 머리카락 이야기로 듣지 않게 바꾼다
+    answer = answer.replace("탈모", "모자 벗은")
+
+    # 5. 지난 연도 안내문의 금액으로 답했으면 다를 수 있다고 알린다
+    document_ids = {item.id for item in document.items}
+
+    if build_old_notice(document.doc_year) and any(
+        extract_prices(answer) & extract_prices(item.text)
+        for item in cited_items
+        if item.id in document_ids
     ):
-        raise AnswerValidationError(
-            "답변의 면허 적용 조건이 "
-            "문서 근거와 일치하지 않습니다."
-        )
+
+        answer += OLD_PRICE_NOTICE.format(year=document.doc_year)
 
     return "success", answer, result.source_ids
 
@@ -398,13 +450,12 @@ def answer_question(
             and session.document is document
         )
 
-    dated_question = resolve_years(question)
     no_evidence_answer = NO_EVIDENCE_ANSWER
 
     try:
 
         chunks = search_official(
-            dated_question,
+            resolve_years(question),
             doc_category,
             is_current
         )
@@ -417,6 +468,17 @@ def answer_question(
         chunks = []
         warnings.append(SEARCH_FAILED_WARNING)
         no_evidence_answer = NO_EVIDENCE_WITHOUT_SEARCH_ANSWER
+
+    # 지난 연도 안내문의 금액은 올랐을 수 있으므로
+    # 찾은 공식 자료에 금액이 있으면 그 금액만 쓴다
+    if build_old_notice(filtered_document.doc_year) and any(
+        extract_prices(chunk.text) for chunk in chunks
+    ):
+
+        valid_items = [
+            item for item in valid_items
+            if not extract_prices(item.text)
+        ]
 
     evidence_items = valid_items + [
         to_evidence(chunk) for chunk in chunks
@@ -442,7 +504,11 @@ def answer_question(
             "license_type": session.license_type,
 
             "document_items": [
-                item.model_dump()
+                {
+                    **item.model_dump(),
+                    "text": describe_target(item),
+                    "applies_to": detailed_targets(item.applies_to)
+                }
                 for item in valid_items
             ],
 
@@ -462,7 +528,7 @@ def answer_question(
                 for message in recent_history
             ],
 
-            "question": dated_question
+            "question": question
         }
 
         messages = [
@@ -480,12 +546,46 @@ def answer_question(
             }
         ]
 
-        # 8. NPU 답변 생성 및 검증. 검증에 걸리면 한 번만 다시 생성
-        for _ in range(2):
+        # 8. NPU 답변 생성 및 검증. 검증에 걸리면
+        #    막힌 이유를 알려 주고 다시 생성
+        for _ in range(MAX_ATTEMPTS):
 
             try:
 
                 raw_answer = generate_answer(messages)
+
+                status, answer, source_ids = check_answer(
+                    question=question,
+                    raw_answer=raw_answer,
+                    evidence_items=evidence_items,
+                    document=filtered_document,
+                    license_type=session.license_type
+                )
+
+                if status == "no_evidence":
+                    answer = no_evidence_answer
+
+                break
+
+            except AnswerValidationError as e:
+
+                # 막힌 이유에는 문서 내용이 있으므로 로그에 남기지 않는다
+                print("Answer validation failed")
+
+                answer = VALIDATION_FAILED_ANSWER
+                status = "validation_failed"
+                source_ids = []
+
+                messages += [
+                    {
+                        "role": "assistant",
+                        "content": raw_answer
+                    },
+                    {
+                        "role": "user",
+                        "content": RETRY_PROMPT.format(problems=e)
+                    }
+                ]
 
             except Exception as e:
 
@@ -496,30 +596,8 @@ def answer_question(
 
                 answer = GENERATION_FAILED_ANSWER
                 status = "generation_failed"
-                break
-
-            try:
-
-                status, answer, source_ids = check_answer(
-                    raw_answer=raw_answer,
-                    evidence_items=evidence_items,
-                    doc_year=filtered_document.doc_year,
-                    license_type=session.license_type,
-                    is_license=doc_category == "license"
-                )
-
-                if status == "no_evidence":
-                    answer = no_evidence_answer
-
-                break
-
-            except AnswerValidationError as e:
-
-                print(f"Answer validation failed: {e}")
-
-                answer = VALIDATION_FAILED_ANSWER
-                status = "validation_failed"
                 source_ids = []
+                break
 
     # 답을 만드는 동안 문서가 바뀌었거나 세션이 지워졌으면 버린다
     if not is_current():
