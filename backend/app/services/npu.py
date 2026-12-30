@@ -11,8 +11,9 @@ def generate_answer(
     client = OpenAI(
         base_url=NPU_BASE_URL,
         api_key=NPU_API_KEY,
-        timeout=120.0,
-        max_retries=0
+        # 보통 15초 안에 끝난다. 가끔 답이 오지 않으므로 끊고 한 번 더 보낸다
+        timeout=40.0,
+        max_retries=1
     )
 
     options = {}

@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 from PIL import Image
 
@@ -247,6 +249,44 @@ def test_missing_key(monkeypatch):
     with pytest.raises(ServerError) as error:
         vlm_client.ask(CHECKER, PAGE, "", {})
     assert "비밀값" not in str(error.value)
+
+
+def test_stuck_request_is_sent_again(monkeypatch):
+    monkeypatch.setattr(vlm_client, "SLOW", 0.05)
+    stuck, calls = threading.Event(), []
+
+    def send():
+        calls.append(1)
+        if len(calls) == 1:
+            stuck.wait(5)
+        return len(calls)
+    assert vlm_client._first_answer(send) == 2
+    stuck.set()
+
+
+def test_slow_first_answer_is_kept_when_the_second_fails(monkeypatch):
+    monkeypatch.setattr(vlm_client, "SLOW", 0.05)
+    calls, failed = [], threading.Event()
+
+    def send():
+        calls.append(1)
+        if len(calls) == 1:
+            failed.wait(5)
+            return "늦은 답"
+        failed.set()
+        raise ServerError("서버 오류 500")
+    assert vlm_client._first_answer(send) == "늦은 답"
+
+
+def test_quick_error_is_not_sent_again():
+    calls = []
+
+    def send():
+        calls.append(1)
+        raise ServerError("서버 오류 500")
+    with pytest.raises(ServerError):
+        vlm_client._first_answer(send)
+    assert len(calls) == 1
 
 
 @pytest.mark.parametrize("text", ['{"a": [["나}"]]', '{"a": [["나}"]]}', '{"a": [["나}"]]}}', '{"a": [["나}"'])

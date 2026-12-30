@@ -90,13 +90,13 @@ function toDataUrl(image: Blob) {
 /** 휴대폰의 카메라 페이지(backend의 /phone)가 보내는 영상을 받습니다. */
 export async function connectCamera(connection: CameraConnection): Promise<void> {
   if (isUsingTestData) return (await getTestBackend()).connectCamera(connection)
-  const { onFrame, onDisconnect, signal } = connection
+  const { photoIndex, onFrame, onDisconnect, signal } = connection
 
   /** 다음 영상을 기다려 표시합니다. 시간이 지나도 오지 않으면 오류를 냅니다. */
   async function showNextFrame() {
     const startedAt = Date.now()
     while (Date.now() - startedAt < FRAME_TIMEOUT_MS) {
-      const response = await fetch(`${API_URL}/camera/frame`, { signal })
+      const response = await fetch(`${API_URL}/camera/frame?page=${photoIndex}`, { signal })
       if (response.status === 200) return onFrame(await toDataUrl(await response.blob()))
       await wait(FRAME_INTERVAL_MS)
       signal.throwIfAborted()
@@ -118,9 +118,9 @@ export async function connectCamera(connection: CameraConnection): Promise<void>
 }
 
 /** 휴대폰으로 사진을 찍습니다. 영상보다 훨씬 선명합니다. */
-export async function capturePhoto(signal: AbortSignal): Promise<string> {
+export async function capturePhoto(signal: AbortSignal, photoIndex: number): Promise<string> {
   if (isUsingTestData) return (await getTestBackend()).capturePhoto(signal)
-  const response = await fetch(`${API_URL}/camera/photo`, { method: 'POST', signal })
+  const response = await fetch(`${API_URL}/camera/photo?page=${photoIndex}`, { method: 'POST', signal })
   if (!response.ok) throw new Error(`촬영 오류 ${response.status}`)
   return toDataUrl(await response.blob())
 }

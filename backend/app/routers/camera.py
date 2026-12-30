@@ -1,12 +1,17 @@
 import asyncio
 
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
-from app.services.file_camera import UnreadableFileError, file_camera
+from app.services.file_camera import (
+    PAGE_COUNT,
+    UnreadableFileError,
+    file_camera
+)
 from app.services.phone_camera import (
     PhoneNotConnectedError,
     phone_camera
@@ -16,6 +21,9 @@ from app.services.phone_camera import (
 router = APIRouter(tags=["Camera"])
 
 PHONE_PAGE = Path(__file__).parents[1] / "static" / "phone.html"
+
+# 찍으려는 사진의 순서(0부터). 파일을 쓸 때만 필요하다
+PageNumber = Annotated[int, Query(ge=0, lt=PAGE_COUNT)]
 
 NOT_CONNECTED = HTTPException(
     status_code=503,
@@ -85,11 +93,11 @@ async def stop_file():
 
 # 영상이 아직 없으면 204
 @router.get("/camera/frame")
-async def get_frame():
+async def get_frame(page: PageNumber = 0):
 
     try:
         frame = (
-            file_camera.watch()
+            file_camera.watch(page)
             if file_camera.in_use
             else phone_camera.watch()
         )
@@ -108,11 +116,11 @@ async def get_frame():
 
 
 @router.post("/camera/photo")
-async def take_photo():
+async def take_photo(page: PageNumber = 0):
 
     try:
         photo = (
-            file_camera.take_photo()
+            file_camera.take_photo(page)
             if file_camera.in_use
             else await phone_camera.take_photo()
         )

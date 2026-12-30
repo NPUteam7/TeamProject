@@ -7,6 +7,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from pathlib import Path
 
 from PIL import Image
@@ -14,6 +15,7 @@ from PIL import Image
 READER = "furiosa-ai/Qwen3-VL-32B-Instruct"
 CHECKER = "furiosa-ai/EXAONE-4.5-33B-FP8"
 TIMEOUT = 60
+SLOW = 30   # 견본은 늦어도 24초 안에 답이 왔다. 가끔 답이 오지 않는 요청이 있어, 이만큼 지나면 같은 요청을 하나 더 보낸다
 MAX_TOKENS = 8192
 
 
@@ -88,8 +90,28 @@ def ask(model: str, image: Image.Image, prompt: str, schema: dict) -> dict:
     }
     if model == CHECKER:
         body["chat_template_kwargs"] = {"enable_thinking": False}
+    data = json.dumps(body).encode()
+    return _first_answer(lambda: _send(url, key, data))
+
+
+def _first_answer(send):
+    """늦어지면 한 번 더 보내고 먼저 온 답을 쓴다. 처음 요청도 뒤늦게 올 수 있으므로 끊지 않는다."""
+    pool = ThreadPoolExecutor(2)
+    try:
+        jobs = [pool.submit(send)]
+        if not wait(jobs, SLOW).done:
+            jobs.append(pool.submit(send))
+        for job in as_completed(jobs):
+            if not job.exception():
+                return job.result()
+        return jobs[-1].result()    # 모두 실패했으면 그 오류를 낸다
+    finally:
+        pool.shutdown(wait=False)
+
+
+def _send(url, key, data):
     request = urllib.request.Request(
-        url + "/chat/completions", json.dumps(body).encode(),
+        url + "/chat/completions", data,
         {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     try:
         with urllib.request.build_opener(_NoRedirect).open(request, timeout=TIMEOUT) as response:

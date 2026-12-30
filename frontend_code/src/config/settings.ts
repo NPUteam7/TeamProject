@@ -33,7 +33,7 @@ export const IDLE_TIMEOUT_SECONDS = 60
 export const SILENCE_TIMEOUT_SECONDS = 60
 
 /** 문서 분석과 답변 생성을 기다리는 최대 시간(초) */
-export const PROCESSING_TIMEOUT_SECONDS = 180
+export const PROCESSING_TIMEOUT_SECONDS = 240
 
 /** 버튼이 연달아 눌리는 것을 막는 간격(밀리초) */
 export const BUTTON_COOLDOWN_MS = 500

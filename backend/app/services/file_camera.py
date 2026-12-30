@@ -79,7 +79,6 @@ class FileCamera:
 
         # 앞면과 뒷면의 (사진, 미리보기)
         self.pages: list[tuple[bytes, bytes]] = []
-        self.page = 0
 
     @property
     def in_use(self) -> bool:
@@ -105,7 +104,6 @@ class FileCamera:
         pages = [(photo, make_preview(photo)) for photo in photos]
 
         # 화면이 계속 미리보기를 부르므로 모두 준비한 뒤 한 번에 바꾼다
-        self.page = 0
         self.pages = pages
 
         return total
@@ -113,18 +111,14 @@ class FileCamera:
     def clear(self):
 
         self.pages = []
-        self.page = 0
 
-    # 화면이 다음에 찍을 쪽을 펼친다
-    def turn_to(self, page: int):
+    # page는 화면이 찍으려는 사진의 순서(0부터).
+    # 서버가 기억하면 창이 여러 개일 때 앞뒤가 섞이므로 화면이 매번 알려 준다
+    def watch(self, page: int) -> bytes:
+        return self.pages[page][1]
 
-        self.page = page if 0 <= page < PAGE_COUNT else 0
-
-    def watch(self) -> bytes:
-        return self.pages[self.page][1]
-
-    def take_photo(self) -> bytes:
-        return self.pages[self.page][0]
+    def take_photo(self, page: int) -> bytes:
+        return self.pages[page][0]
 
 
 file_camera = FileCamera()

@@ -52,6 +52,7 @@ npm run dev -- --host 127.0.0.1
 
 ### 알아 두기
 
+- 메모리가 8GB인 노트북에서는 다른 프로그램을 닫는다. 메모리가 모자라면 사진에서 이름을 가리는 시간이 20초에서 50초 넘게 늘어난다. 단계별 시간은 서버 창의 `Photos:` 줄에 나온다.
 - 서버를 처음 켤 때는 음성 모델을 내려받느라 30초쯤 더 걸린다.
 - 서버 없이 화면만 보려면 `http://localhost:8443/?scenario=normal`을 연다. 가짜 데이터를 쓴다.
 - 휴대폰 대신 노트북에 연결한 웹캠을 쓰려면 `frontend_code/src/config/settings.ts`의 `CAMERA_LOCATION`을 `'laptop'`으로 바꾼다. 카메라가 두 대면 `EXCLUDED_CAMERA_NAMES`에 쓰지 않을 카메라 이름을 적는다.

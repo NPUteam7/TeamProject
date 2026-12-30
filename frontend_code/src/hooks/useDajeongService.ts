@@ -71,7 +71,7 @@ export function useDajeongService() {
     setScreen('capture')
     announce(displayText, speechText)
     if (canUseFile) void isUsingDocumentFile().then(setIsUsingFile, () => {})
-    const result = await camera.start(() => announce(messages.cameraFailed))
+    const result = await camera.start(target.photoIndex, () => announce(messages.cameraFailed))
     if (result.status === 'failed') announce(getErrorMessage(result.error, messages.cameraFailed))
   }
 
@@ -87,7 +87,7 @@ export function useDajeongService() {
     if (camera.status !== 'ready') { void openCapture(captureTarget); return }
     setScreen('analyzing')
     announce(messages.analyzing)
-    const response = await backend.run(cameraDevice.capturePhoto)
+    const response = await backend.run(signal => cameraDevice.capturePhoto(signal, captureTarget.photoIndex))
     if (response.status === 'cancelled') return
     camera.stop()
     if (response.status === 'failed') {

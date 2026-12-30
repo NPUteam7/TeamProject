@@ -18,7 +18,6 @@ from app.services.chat import answer_question
 from app.services.question import answer_recording
 from app.schemas.photos import PhotosRequest, PhotosResponse
 from app.services.photos import process_photos
-from app.services.file_camera import file_camera
 
 
 router = APIRouter(
@@ -105,19 +104,10 @@ def send_photos(
 ):
 
     try:
-        response = process_photos(
+        return process_photos(
             session_id,
             request.photos
         )
-
-        # 파일을 쓰는 중이면 다음에 찍을 쪽을 펼친다
-        file_camera.turn_to({
-            "add": len(request.photos),
-            "retake": response.photo_index or 0,
-            "complete": 0
-        }[response.status])
-
-        return response
 
     except KeyError:
         raise HTTPException(
@@ -169,7 +159,6 @@ def delete_session(session_id: str):
 
     try:
         session_service.delete_session(session_id)
-        file_camera.turn_to(0)
 
         return {
             "status": "success",

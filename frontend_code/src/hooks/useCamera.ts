@@ -24,7 +24,7 @@ export function useCamera() {
    * 웹캠 영상을 받기 시작합니다. 기다리는 동안 중단했다면 'cancelled'를 반환합니다.
    * 사용 중에 연결이 끊어지면 onDisconnect를 실행합니다.
    */
-  async function start(onDisconnect: () => void): Promise<StartResult> {
+  async function start(photoIndex: number, onDisconnect: () => void): Promise<StartResult> {
     stop()
     const connection = new AbortController()
     connectionRef.current = connection
@@ -33,6 +33,7 @@ export function useCamera() {
     setStatus('starting')
     try {
       await cameraDevice.connectCamera({
+        photoIndex,
         signal: connection.signal,
         onFrame: imageUrl => { if (isCurrent()) setFrame(imageUrl) },
         onDisconnect: () => {

@@ -1,4 +1,5 @@
 import sys
+import time
 
 from pathlib import Path
 
@@ -64,13 +65,19 @@ def process_photos(
     # 2. A의 문서 인식
     session = session_service.get_session(session_id)
 
+    started = time.perf_counter()
     result = recognize(photos, session.retake_count)
+    recognized = time.perf_counter()
 
     # 3. 다시 찍어야 하는 경우
     if result.status == "retake":
 
         # 문서 내용 없이 이유만 남긴다
-        print(f"Retake: {result.retake_reason}, photo {result.retake_page}")
+        print(
+            f"{time.strftime('%H:%M:%S')} "
+            f"Retake: {result.retake_reason}, photo {result.retake_page}, "
+            f"{recognized - started:.0f}s"
+        )
 
         session.retake_count = min(
             session.retake_count + 1,
@@ -109,6 +116,8 @@ def process_photos(
             session_id
         )
 
+    summarized = time.perf_counter()
+
     if summary.status == "success":
 
         display_text = summary.display_text
@@ -120,6 +129,15 @@ def process_photos(
         if current_info:
             display_text += f"\n\n{current_info[0]}"
             speech_text += f" {current_info[1]}"
+
+        # 느릴 때 까닭을 찾을 수 있게 단계별 시간만 남긴다
+        print(
+            f"{time.strftime('%H:%M:%S')} "
+            f"Photos: {result.document.doc_category}, "
+            f"read {recognized - started:.0f}s, "
+            f"summary {summarized - recognized:.0f}s, "
+            f"current {time.perf_counter() - summarized:.0f}s"
+        )
 
         return PhotosResponse(
             status="complete",

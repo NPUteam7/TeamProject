@@ -5,6 +5,8 @@
 export type DeviceLocation = 'laptop' | 'backend'
 
 export interface CameraConnection {
+  /** 찍으려는 사진의 순서(0부터). 휴대폰 대신 파일을 쓸 때 보여 줄 쪽을 고르는 데 사용합니다. */
+  photoIndex: number
   /** 새 영상이 도착할 때마다 <img>에 표시할 수 있는 이미지 주소를 전달합니다. */
   onFrame: (imageUrl: string) => void
   /** 연결된 뒤에 웹캠이나 서버 연결이 끊어지면 실행합니다. */
@@ -17,7 +19,7 @@ export interface CameraDevice {
   /** 영상을 받기 시작합니다. 연결에 성공하면 완료됩니다. */
   connectCamera: (connection: CameraConnection) => Promise<void>
   /** 사진을 찍고 이미지 데이터나 사진 번호 등 사진을 구분하는 값을 반환합니다. */
-  capturePhoto: (signal: AbortSignal) => Promise<string>
+  capturePhoto: (signal: AbortSignal, photoIndex: number) => Promise<string>
 }
 
 export interface RecordingConnection {

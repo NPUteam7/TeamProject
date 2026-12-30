@@ -8,8 +8,6 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.main import app
-from app.routers import session as session_router
-from app.schemas.photos import PhotosResponse
 from app.services import file_camera as service
 from app.services.file_camera import file_camera
 from app.services.phone_camera import phone_camera
@@ -50,27 +48,15 @@ def is_close(color, expected):
     return all(abs(a - b) < 12 for a, b in zip(color, expected))
 
 
-def test_pages_follow_the_session(monkeypatch):
-    replies = [PhotosResponse(status="add", display_text="", speech_text=""),
-               PhotosResponse(status="retake", photo_index=1, display_text="", speech_text=""),
-               PhotosResponse(status="retake", photo_index=0, display_text="", speech_text=""),
-               PhotosResponse(status="complete", display_text="", speech_text="")]
-    monkeypatch.setattr(session_router, "process_photos", lambda *_: replies.pop(0))
+def test_screen_chooses_the_page():
+    """서버는 쪽을 기억하지 않는다. 창 두 개가 번갈아 불러도 앞뒤가 섞이지 않는다."""
     assert client.post("/camera/file", content=pdf((1, 0, 0), (0, 0, 1))).json() == {"pages": 2}
     red, blue = (255, 0, 0), (0, 0, 255)
-    seen = [shoot()[1]]
-    for count in (1, 2, 2, 2):
-        assert client.post("/session/s/photos", json={"photos": ["data:image/jpeg;base64,"] * count}).status_code == 200
-        seen.append(shoot()[1])
-    # 앞면 → 뒷면 → 뒷면 다시 → 앞면 다시 → 다음 문서의 앞면
-    assert all(is_close(*pair) for pair in zip(seen, (red, blue, blue, red, red), strict=True)), seen
-
-
-def test_going_home_opens_the_front_again():
-    client.post("/camera/file", content=pdf((1, 0, 0), (0, 0, 1)))
-    file_camera.turn_to(1)
-    client.delete(f"/session/{client.post('/session').json()['session_id']}")
-    assert file_camera.page == 0
+    for page, color in ((0, red), (1, blue), (0, red), (1, blue)):
+        assert is_close(shoot(f"/camera/photo?page={page}")[1], color)
+        assert is_close(shoot(f"/camera/frame?page={page}", "GET")[1], color)
+    assert is_close(shoot()[1], red)
+    assert client.post("/camera/photo?page=2").status_code == 422
 
 
 def test_photo_is_large_and_preview_is_small():
@@ -92,8 +78,7 @@ def test_screen_can_ask_while_the_file_is_being_prepared(monkeypatch):
 
 def test_single_page_gets_a_blank_back():
     assert client.post("/camera/file", content=pdf((1, 0, 0))).json() == {"pages": 1}
-    file_camera.turn_to(1)
-    assert is_close(shoot()[1], (235, 235, 230))
+    assert is_close(shoot("/camera/photo?page=1")[1], (235, 235, 230))
 
 
 def test_only_the_first_two_pages_are_kept():
