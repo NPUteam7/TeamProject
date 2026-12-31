@@ -154,6 +154,7 @@
 개인정보가 있는 일은 노트북에서, 큰 모델이 필요한 일은 NPU 서버에서 합니다.
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 25, "nodeSpacing": 40}}}%%
 flowchart TD
     UI["화면<br/>버튼 3개"]
     UI -- "사진" --> MASK["노트북<br/>이름, 주소<br/>가리기"]
@@ -162,7 +163,7 @@ flowchart TD
     STT -- "질문만" --> RAG["NPU 임베딩<br/>공식 자료<br/>88개 검색"]
     READ -- "같은 값만" --> LLM["NPU<br/>요약과 답변"]
     RAG -- "근거" --> LLM
-    LLM --> CHECK["답 확인<br/>숫자, 날짜, 대상,<br/>문장별 근거"]
+    LLM --> CHECK["답 확인<br/>숫자, 날짜,<br/>대상, 근거"]
     CHECK -- "걸리면 다시<br/>(최대 3번)" --> LLM
     CHECK -- "통과" --> OUT["화면과 음성으로<br/>안내, 출처 표시"]
 ```
