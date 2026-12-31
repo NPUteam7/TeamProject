@@ -41,6 +41,8 @@ flowchart LR
     EMB --> DB
     DB -- "찾은 근거" --> API
     API <--> LLM
+    NPU ~~~ PAD["ㅤㅤㅤ"]
+    style PAD fill:none,stroke:none
 ```
 
 | 구성 | 기술 | 맡은 일 |
