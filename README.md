@@ -154,17 +154,17 @@
 개인정보가 있는 일은 노트북에서, 큰 모델이 필요한 일은 NPU 서버에서 합니다.
 
 ```mermaid
-flowchart LR
-    UI["화면<br/>버튼 3개"] <--> API["백엔드<br/>FastAPI"]
-    API --> MASK["노트북에서<br/>이름, 주소 가리기"]
-    API --> STT["노트북에서<br/>음성을 글자로"]
-    MASK -- "가린 사진만" --> READ["NPU: 따로 읽고 비교<br/>Qwen3-VL-32B<br/>EXAONE-4.5-33B"]
-    READ -- "같은 값만" --> LLM["NPU: 요약과 답변<br/>EXAONE-4.5-33B"]
-    STT -- "질문만" --> RAG["공식 자료 88개 검색<br/>NPU 임베딩, Qdrant"]
+flowchart TD
+    UI["화면<br/>버튼 3개"]
+    UI -- "사진" --> MASK["노트북<br/>이름, 주소<br/>가리기"]
+    UI -- "음성 질문" --> STT["노트북<br/>음성을 글자로"]
+    MASK -- "가린 사진만" --> READ["NPU<br/>두 모델이 읽고<br/>비교"]
+    STT -- "질문만" --> RAG["NPU 임베딩<br/>공식 자료<br/>88개 검색"]
+    READ -- "같은 값만" --> LLM["NPU<br/>요약과 답변"]
     RAG -- "근거" --> LLM
     LLM --> CHECK["답 확인<br/>숫자, 날짜, 대상,<br/>문장별 근거"]
-    CHECK -- "걸리면 다시 (최대 3번)" --> LLM
-    CHECK -- "통과" --> API
+    CHECK -- "걸리면 다시<br/>(최대 3번)" --> LLM
+    CHECK -- "통과" --> OUT["화면과 음성으로<br/>안내, 출처 표시"]
 ```
 
 | 구분 | 기술 |
